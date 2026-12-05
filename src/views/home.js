@@ -1,9 +1,10 @@
 import { listPublishedCourses, listComingSoon, getCourseTree, playlist } from "../db.js";
 import { link } from "../router.js";
 import { esc, thumb, plural } from "../utils.js";
-import { icon, mark } from "../icons.js";
+import { icon } from "../icons.js";
 import { installButton } from "../pwa.js";
 import meUrl from "../assets/me.webp";
+import { startIgFx } from "./igfx.js";
 import { continueList, getProgress, forget } from "../progress.js";
 import { topbar, adminLink, codeWindow } from "./common.js";
 
@@ -54,19 +55,21 @@ const howItWorks = () => `
     </div>
   </section>`;
 
-const GLYPHS = ["{ }", "</>", "( )", "=>", ";", "#"];
 const instagram = () => `
   <section class="row">
     <div class="ig" id="ig">
-      <a class="ava" id="ava" href="${IG}" target="_blank" rel="noopener" aria-label="codeChapters on Instagram">
-        <span class="orbit" aria-hidden="true">${GLYPHS.map((g, i) => `<b style="--i:${i}">${esc(g)}</b>`).join("")}</span>
-        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-          <defs><linearGradient id="igRing" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6a45"/><stop offset="1" stop-color="#ffb36b"/></linearGradient></defs>
-          <circle cx="60" cy="60" r="57" fill="none" stroke="url(#igRing)" stroke-width="3" stroke-dasharray="20 7" stroke-linecap="round"/>
-        </svg>
-        <span class="photo"><img src="${meUrl}" alt="Profile picture of the codeChapters creator" width="256" height="256"></span>
-        <span class="badge-mark" aria-hidden="true">${mark(18)}</span>
-      </a>
+      <canvas class="ig-fx" aria-hidden="true"></canvas>
+      <div class="px">
+        <span class="px-cover" data-d="-0.6" style="left:-10px;top:0"><img src="covers/react.webp" alt="" loading="lazy"></span>
+        <span class="px-cover" data-d="-0.4" style="left:120px;top:150px"><img src="covers/system-design.webp" alt="" loading="lazy"></span>
+        <span class="px-halo" data-d="0.2"></span>
+        <button class="px-me" type="button" data-blast data-d="0.35" aria-label="Tap for a surprise" title="Tap me">
+          <span class="photo"><img src="${meUrl}" alt="Profile picture of the codeChapters creator" width="256" height="256"></span>
+        </button>
+        <span class="px-chip" data-d="1.1" style="left:0;top:170px">{ }</span>
+        <span class="px-chip accent" data-d="1.4" style="left:200px;top:20px">&lt;/&gt;</span>
+        <span class="px-chip" data-d="0.9" style="left:215px;top:120px">=&gt;</span>
+      </div>
       <div class="who">
         <h2>Support codeChapters on Instagram</h2>
         <span class="mono handle">@codechapters</span>
@@ -149,17 +152,8 @@ function bindShared(app) {
     catch { label.textContent = SITE.replace("https://", ""); }
     setTimeout(() => (label.textContent = "Copy site link"), 2500);
   });
-  // Photo leans toward the pointer.
-  const ig = app.querySelector("#ig"), ava = app.querySelector("#ava");
-  if (ig && ava && matchMedia("(hover: hover)").matches) {
-    ig.addEventListener("pointermove", (e) => {
-      const r = ava.getBoundingClientRect();
-      const x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
-      ava.style.setProperty("--ry", (x * 30).toFixed(2) + "deg");
-      ava.style.setProperty("--rx", (-y * 30).toFixed(2) + "deg");
-    });
-    ig.addEventListener("pointerleave", () => { ava.style.removeProperty("--rx"); ava.style.removeProperty("--ry"); });
-  }
+  const ig = app.querySelector("#ig");
+  if (ig) startIgFx(ig);
   app.querySelector("[data-scroll]")?.addEventListener("click", (e) => {
     e.preventDefault(); // keep the hash router on #/
     document.getElementById("how").scrollIntoView({ behavior: "smooth" });

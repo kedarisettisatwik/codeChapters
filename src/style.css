@@ -345,22 +345,22 @@ body.watching .particles { display: none; }
 .help span { display: inline-flex; align-items: center; gap: 6px; }
 .ig-acts { display: grid; gap: 8px; }
 
-/* Avatar: story ring, orbiting code glyphs, brand badge, leans toward the pointer */
-.ava { --size: 132px; position: relative; display: grid; place-items: center; width: calc(var(--size) + 64px); height: calc(var(--size) + 64px); perspective: 600px; }
-.ava .ring { position: absolute; width: calc(var(--size) + 14px); height: calc(var(--size) + 14px); animation: spin 18s linear infinite; }
-.ava .photo { width: var(--size); height: var(--size); border-radius: 50%; overflow: hidden; background: var(--s2);
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s var(--ease); }
-.ava .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s var(--ease); }
-.ava:hover .photo img { transform: scale(1.05); }
-.ava .badge-mark { position: absolute; right: 30px; bottom: 30px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--bg); border: 1px solid var(--line-2); color: var(--text); }
-.orbit { position: absolute; inset: 0; }
-.orbit b { position: absolute; left: 50%; top: 50%; margin: -11px 0 0 -16px; width: 32px; height: 22px; display: grid; place-items: center; border-radius: 6px;
-  font: 500 11px var(--mono); color: var(--text-2); background: var(--s2); border: 1px solid var(--line);
-  animation: orbit 24s linear infinite; animation-delay: calc(var(--i) * -4s); }
-.orbit b:nth-child(2) { color: var(--accent); }
-@keyframes orbit { from { transform: rotate(0deg) translateX(calc(var(--size) / 2 + 30px)) rotate(0deg); } to { transform: rotate(360deg) translateX(calc(var(--size) / 2 + 30px)) rotate(-360deg); } }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* Instagram card: parallax layers (views/igfx.js); tapping the photo blasts code pieces onto .ig-fx */
+.ig { position: relative; isolation: isolate; }
+.ig > .who, .ig > .ig-acts, .ig > .px { position: relative; z-index: 1; }
+.ig-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.px { position: relative; width: 260px; height: 240px; }
+.px > * { position: absolute; will-change: transform; }
+.px-cover { width: 150px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); box-shadow: 0 14px 30px -10px rgba(0, 0, 0, .6); }
+.px-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.px-halo { left: 30px; top: 20px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 106, 69, .35), transparent 65%); }
+.px-me { left: 55px; top: 45px; width: 150px; height: 150px; padding: 4px; border: 0; border-radius: 50%; cursor: pointer;
+  background: conic-gradient(from 200deg, var(--accent), #ffb36b, var(--accent)); }
+.px-me .photo { display: block; width: 142px; height: 142px; border-radius: 50%; overflow: hidden; border: 4px solid var(--s1); background: var(--s2); }
+.px-me .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s var(--ease); }
+.px-me:hover .photo img { transform: scale(1.05); }
+.px-chip { font: 500 12px var(--mono); padding: 6px 10px; border-radius: 8px; background: var(--s2); border: 1px solid var(--line-2); color: var(--text-2); }
+.px-chip.accent { color: var(--accent); }
 
 .foot { position: relative; z-index: 1; max-width: 1440px; margin: 32px auto 0; padding: 24px var(--edge) 40px; border-top: 1px solid var(--line);
   color: var(--text-3); font-size: 13px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -385,7 +385,6 @@ body.watching .particles { display: none; }
   .install { width: 36px; padding: 0; }
   .term-log { font-size: 12px; min-height: 270px; padding: 16px; }
   .meter { width: 64px; }
-  .ava { --size: 112px; }
   .ig-acts { grid-auto-flow: row; width: 100%; }
 }
 .card.soon .thumb-fallback { padding-top: 40px; }
