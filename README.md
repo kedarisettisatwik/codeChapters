@@ -7,7 +7,7 @@ A Netflix-style site for short coding courses. Each course has seasons, each sea
 
 ### Course PDFs
 
-Upload each PDF to Google Drive, set sharing to **Anyone with the link**, and paste the share link into that course's `pdf` field in `src/catalog.js`. The site turns it into a direct download link. Covers are in `public/covers/`. Only Firebase Auth UID `D95yNzRb88hcLCWMeJg2Gjzgu6P2` can get in and write data.
+Upload each PDF to Google Drive, set sharing to **Anyone with the link**, and paste the share link into the course's **PDF link** field in the admin dashboard, then Save. The site turns it into a direct download link. Covers are in `public/covers/`. Only Firebase Auth UID `D95yNzRb88hcLCWMeJg2Gjzgu6P2` can get in and write data.
 
 Built with plain JavaScript, [Vite](https://vite.dev) and Firebase (Firestore + Auth).
 

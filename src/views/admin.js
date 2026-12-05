@@ -5,6 +5,14 @@ import {
 } from "../db.js";
 import { esc, byOrder, videoSource, thumb, toast } from "../utils.js";
 import { logo, icon } from "../icons.js";
+import { pdfLink } from "../catalog.js";
+
+// Shown under the PDF field: a test link once the URL is usable.
+const pdfHint = (url) => {
+  const u = pdfLink(url);
+  if (!String(url || "").trim()) return "No PDF yet. In Drive: Share > Anyone with the link > Copy link";
+  return u ? `<a class="link" href="${esc(u)}" target="_blank" rel="noopener">Test the download</a> · visitors get a Download PDF button` : "Link must start with https://";
+};
 
 export default async function admin(app, stale) {
   const user = await currentUser();
@@ -73,7 +81,9 @@ export default async function admin(app, stale) {
         <div class="course-head-text">
           <h2>${esc(c.title)}</h2>
           <p class="muted small">${esc(c.description)}</p>
-          <p class="small ${c.pdf ? "" : "muted"}">${icon("download", 16)}${c.pdf ? `<a class="link" href="${esc(c.pdf)}" target="_blank" rel="noopener">PDF linked</a>` : "No PDF link yet (set in src/catalog.js)"}</p>
+          <label for="pdfUrl">PDF link</label>
+          <div class="field">${icon("download", 16)}<input id="pdfUrl" data-f="pdfUrl" type="url" value="${esc(c.pdfUrl || "")}" placeholder="Google Drive share link or https://…/file.pdf" maxlength="1000"></div>
+          <p class="muted small" id="pdfHint">${pdfHint(c.pdfUrl)}</p>
           <label for="vis">Status</label>
           <select id="vis" data-f="visibility">
             <option value="soon" ${!c.published ? "selected" : ""}>Coming soon: course page and PDF shown, episodes locked</option>
@@ -115,6 +125,7 @@ export default async function admin(app, stale) {
   }
 
   function validate(c) {
+    if ((c.pdfUrl || "").trim() && !pdfLink(c.pdfUrl)) return "The PDF link must start with https://";
     for (const s of c.seasons) {
       if (!s.title.trim()) return "Every season needs a title";
       for (const e of s.episodes) {
@@ -138,6 +149,7 @@ export default async function admin(app, stale) {
     else target[f] = v;
     dirty = true;
     if (f === "reelUrl") el.classList.toggle("bad", !!v && !videoSource(v));
+    if (f === "pdfUrl") { el.classList.toggle("bad", !!v.trim() && !pdfLink(v)); $("pdfHint").innerHTML = pdfHint(v); }
   });
   // Re-sort once an order box loses focus.
   $("editor").addEventListener("change", (ev) => { if (ev.target.dataset.f === "order") renderEditor(); });

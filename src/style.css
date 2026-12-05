@@ -220,7 +220,7 @@ aside.panel { position: sticky; top: 84px; padding: 16px; }
 .season-head input.order { width: 64px; flex: none; text-align: center; }
 .ep-row { display: grid; grid-template-columns: 56px 1fr 1.4fr 36px; gap: 8px; align-items: center; padding: 8px 12px; }
 .ep-row input.order { text-align: center; }
-.ep-row .bad { border-color: var(--danger); }
+input.bad { border-color: var(--danger); }
 .pad { padding: 8px 12px 12px; margin: 0; }
 .mt { margin-top: 32px !important; }
 

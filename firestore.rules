@@ -15,6 +15,7 @@ service cloud.firestore {
         && d.order is number
         && d.published is bool
         && (!('comingSoon' in d) || d.comingSoon is bool)
+        && (!('pdfUrl' in d) || (d.pdfUrl is string && d.pdfUrl.size() <= 1000 && (d.pdfUrl == '' || d.pdfUrl.matches('https://.+'))))
         && (!('thumbnailUrl' in d) || d.thumbnailUrl is string);
     }
 

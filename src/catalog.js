@@ -1,22 +1,21 @@
 /*
- * The 13 fixed courses. Title, description, cover and PDF live here; Firestore only holds
- * each course's status (Coming soon / Published) and its seasons and episodes.
- * To add a PDF: paste the Google Drive share link into `pdf` (Drive: Share > Anyone with the link).
+ * The 13 fixed courses. Title, description and cover live here; Firestore holds each course's
+ * status (Coming soon / Published), its PDF link (set in the admin dashboard) and its seasons and episodes.
  */
 export const CATALOG = [
-  { id: "blockchain", title: "Blockchain", description: "Blocks, hashes, consensus and smart contracts, from the first block to real-world chains", pdf: "" },
-  { id: "cloud-computing", title: "Cloud Computing", description: "IaaS, PaaS and SaaS, virtualisation, scaling and storage in the cloud", pdf: "" },
-  { id: "computer-networks", title: "Computer Networks", description: "The OSI and TCP/IP models, routing, addressing and the protocols that move data", pdf: "" },
-  { id: "dbms", title: "DBMS", description: "Relational models, SQL, normalisation, indexing and transactions", pdf: "" },
-  { id: "devops", title: "DevOps", description: "CI/CD pipelines, containers, infrastructure as code and monitoring", pdf: "" },
-  { id: "data-science-ml", title: "Data Science and Machine Learning", description: "Statistics, data wrangling, models and how to evaluate them", pdf: "" },
-  { id: "java", title: "Java", description: "Syntax, classes, collections, exceptions and threads in Java", pdf: "" },
-  { id: "javascript", title: "JavaScript", description: "Closures, promises, the event loop and the DOM", pdf: "" },
-  { id: "nodejs", title: "Node.js", description: "JavaScript on the server: the event loop, modules, files and APIs", pdf: "" },
-  { id: "oops", title: "OOPS", description: "Classes, objects, inheritance, polymorphism, abstraction and encapsulation", pdf: "" },
-  { id: "operating-systems", title: "Operating Systems", description: "Processes, threads, scheduling, memory and file systems", pdf: "" },
-  { id: "react", title: "React JS", description: "Components, props, state, hooks and building interfaces with React", pdf: "" },
-  { id: "system-design", title: "System Design", description: "Scaling, load balancing, caching, databases and the trade-offs between them", pdf: "" },
+  { id: "blockchain", title: "Blockchain", description: "Blocks, hashes, consensus and smart contracts, from the first block to real-world chains" },
+  { id: "cloud-computing", title: "Cloud Computing", description: "IaaS, PaaS and SaaS, virtualisation, scaling and storage in the cloud" },
+  { id: "computer-networks", title: "Computer Networks", description: "The OSI and TCP/IP models, routing, addressing and the protocols that move data" },
+  { id: "dbms", title: "DBMS", description: "Relational models, SQL, normalisation, indexing and transactions" },
+  { id: "devops", title: "DevOps", description: "CI/CD pipelines, containers, infrastructure as code and monitoring" },
+  { id: "data-science-ml", title: "Data Science and Machine Learning", description: "Statistics, data wrangling, models and how to evaluate them" },
+  { id: "java", title: "Java", description: "Syntax, classes, collections, exceptions and threads in Java" },
+  { id: "javascript", title: "JavaScript", description: "Closures, promises, the event loop and the DOM" },
+  { id: "nodejs", title: "Node.js", description: "JavaScript on the server: the event loop, modules, files and APIs" },
+  { id: "oops", title: "OOPS", description: "Classes, objects, inheritance, polymorphism, abstraction and encapsulation" },
+  { id: "operating-systems", title: "Operating Systems", description: "Processes, threads, scheduling, memory and file systems" },
+  { id: "react", title: "React JS", description: "Components, props, state, hooks and building interfaces with React" },
+  { id: "system-design", title: "System Design", description: "Scaling, load balancing, caching, databases and the trade-offs between them" },
 ].map((c, i) => ({ ...c, order: i + 1, cover: `covers/${c.id}.webp` }));
 
 const byId = new Map(CATALOG.map((c) => [c.id, c]));
@@ -33,7 +32,7 @@ export function withCatalog(doc) {
   if (!c) return null;
   const base = typeof document !== "undefined" ? document.baseURI : "https://example.com/";
   return { ...doc, title: c.title, description: c.description, order: c.order,
-    thumbnailUrl: new URL(c.cover, base).href, pdf: pdfLink(c.pdf) };
+    thumbnailUrl: new URL(c.cover, base).href, pdf: pdfLink(doc.pdfUrl) };
 }
 
 export const fromCatalog = (list) => list.map(withCatalog).filter(Boolean);

@@ -2,7 +2,7 @@
  * Firestore data layer.
  *
  *   courses/{courseId}                                   { title, description, thumbnailUrl, order, published, comingSoon, createdAt, updatedAt }
- *   (courseId is one of the 13 ids in catalog.js; title, cover and PDF come from there)
+ *   plus pdfUrl (Drive or https link). courseId is one of the 13 ids in catalog.js; title and cover come from there
  *   courses/{courseId}/seasons/{seasonId}                { title, order }
  *   courses/{courseId}/seasons/{seasonId}/episodes/{id}  { title, reelUrl, order }
  */
@@ -113,6 +113,7 @@ export async function saveCourseTree(course, original) {
     order: Number(course.order) || 0,
     published: !!course.published,
     comingSoon: !course.published && !!course.comingSoon,
+    pdfUrl: (course.pdfUrl || "").trim(),
     updatedAt: serverTimestamp(),
   };
   if (!original) data.createdAt = serverTimestamp();

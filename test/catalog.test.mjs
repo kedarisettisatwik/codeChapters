@@ -21,4 +21,7 @@ test("courses outside the catalog are dropped, catalog fields win", () => {
   assert.equal(c.title, "Java");
   assert.equal(c.published, true);
   assert.match(c.thumbnailUrl, /covers\/java\.webp$/);
+  assert.equal(c.pdf, "");
+  assert.equal(withCatalog({ id: "java", pdfUrl: "https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view" }).pdf,
+    "https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMn");
 });
