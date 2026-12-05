@@ -4,6 +4,7 @@ import { esc, thumb, plural } from "../utils.js";
 import { icon, mark } from "../icons.js";
 import { installButton } from "../pwa.js";
 import meUrl from "../assets/me.webp";
+import { boy, runBoy } from "./boy.js";
 import { continueList, getProgress, forget } from "../progress.js";
 import { topbar, adminLink, codeWindow } from "./common.js";
 
@@ -23,10 +24,7 @@ const landingHero = () => `
         <a class="btn" href="#how" data-scroll>${icon("help")}How it works</a>
       </div>
     </div>
-    <div class="code-win term" aria-label="Animated build log: the first course is being prepared">
-      <div class="code-bar"><i></i><i></i><i></i><span>terminal — codeChapters</span></div>
-      <div class="term-log" id="termLog"></div>
-    </div>
+    ${boy()}
   </section>`;
 
 function soonRow(soon) {
@@ -83,47 +81,6 @@ const instagram = () => `
 const footer = () => `<footer class="foot"><span>codeChapters · short coding courses</span><a href="${IG}" target="_blank" rel="noopener">@codechapters on Instagram</a></footer>`;
 
 /* ---------- Behaviour ---------- */
-
-const TERM = [
-  ["$ ", "npm run build:chapters", "tk-f"],
-  ["› ", "writing season 1", "", "done"],
-  ["› ", "recording episode 1", "", "done"],
-  ["› ", "editing reels", "", "done"],
-  ["› ", "uploading to Instagram", "", "meter"],
-];
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/** Types the build log, then starts over. Stops once the element leaves the page. */
-async function runTerminal(log) {
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const live = () => log.isConnected;
-  while (live()) {
-    log.innerHTML = `<div class="tk-c">// building the first course</div>`;
-    for (const [pre, text, cls, end] of TERM) {
-      const row = document.createElement("div");
-      row.className = "term-row";
-      const left = document.createElement("span");
-      row.append(left);
-      log.append(row);
-      for (let i = reduce ? text.length : 0; i <= text.length; i++) {
-        left.innerHTML = `<span class="tk-c">${pre}</span><span class="${cls}">${esc(text.slice(0, i))}</span><span class="caret"></span>`;
-        if (!reduce) await sleep(32);
-      }
-      left.innerHTML = `<span class="tk-c">${pre}</span><span class="${cls}">${esc(text)}</span>`;
-      if (end === "done") { await sleep(reduce ? 0 : 450); row.insertAdjacentHTML("beforeend", `<span class="tk-ok">done</span>`); }
-      if (end === "meter") {
-        row.insertAdjacentHTML("beforeend", `<span><span class="meter"><span></span></span><span class="tk-a">0%</span></span>`);
-        const bar = row.querySelector(".meter span"), pc = row.querySelector(".tk-a");
-        for (let p = reduce ? 72 : 0; p <= 72; p += 4) { bar.style.width = p + "%"; pc.textContent = p + "%"; if (!reduce) await sleep(110); }
-      }
-      if (!live()) return;
-      await sleep(reduce ? 0 : 220);
-    }
-    log.insertAdjacentHTML("beforeend", `<div class="term-end"><span class="tk-s">first chapters coming soon</span><span class="caret"></span></div>`);
-    if (reduce) return;
-    await sleep(4500);
-  }
-}
 
 function bindShared(app) {
   app.querySelector("#copyLink")?.addEventListener("click", async (e) => {
@@ -191,7 +148,7 @@ export default async function home(app, stale) {
   if (!courses.length) {
     app.innerHTML = top + landingHero() + `<main class="wrap">${soonRow(soon)}${howItWorks()}${instagram()}</main>` + footer();
     bindShared(app);
-    runTerminal(app.querySelector("#termLog"));
+    runBoy(app);
     return;
   }
 
