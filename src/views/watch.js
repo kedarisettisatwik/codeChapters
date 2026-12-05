@@ -1,6 +1,6 @@
 import { getCourseTree, playlist } from "../db.js";
 import { link, qs } from "../router.js";
-import { esc, byOrder, reelEmbedUrl } from "../utils.js";
+import { esc, byOrder, videoSource } from "../utils.js";
 import { icon } from "../icons.js";
 import { markWatching } from "../progress.js";
 
@@ -32,7 +32,7 @@ export default async function watch(app, stale) {
   const label = `S${seasonNo} E${epNo}`;
   markWatching(course.id, { seasonId: season.id, episodeId: episode.id, title: episode.title, label, index: idx, total: list.length });
 
-  const embed = reelEmbedUrl(episode.reelUrl);
+  const video = videoSource(episode.reelUrl);
   const canFullscreen = !!document.documentElement.requestFullscreen;
 
   app.innerHTML = `
@@ -47,10 +47,13 @@ export default async function watch(app, stale) {
       </header>
 
       <div class="player-stage">
-        ${embed
-          ? `<div class="reel-box"><iframe src="${esc(embed)}" title="${esc(episode.title)}" allowfullscreen scrolling="no"
-               allow="autoplay; encrypted-media; clipboard-write; picture-in-picture"></iframe></div>`
-          : `<div class="player-msg">${icon("alert", 28)}<p>This episode's reel link isn't valid</p><small class="mono">${esc(episode.reelUrl)}</small></div>`}
+        ${!video
+          ? `<div class="player-msg">${icon("alert", 28)}<p>This episode's video link isn't valid</p><small class="mono">${esc(episode.reelUrl)}</small></div>`
+          : video.kind === "file"
+          ? `<div class="reel-box dark"><video id="vid" src="${esc(video.src)}" autoplay playsinline controls preload="auto"></video>
+               <button class="unmute" id="unmute" hidden>${icon("volume")}Tap for sound</button></div>`
+          : `<div class="reel-box${video.kind === "youtube" ? " dark" : ""}"><iframe src="${esc(video.src)}" title="${esc(episode.title)}" allowfullscreen scrolling="no"
+               allow="autoplay; encrypted-media; clipboard-write; picture-in-picture; fullscreen"></iframe></div>`}
       </div>
 
       <nav class="player-controls">
@@ -69,6 +72,16 @@ export default async function watch(app, stale) {
     else if (e.key === "Escape" && !document.fullscreenElement) location.hash = backHref;
   };
   document.addEventListener("keydown", onKey);
+
+  // Direct video files: play with sound if the browser allows it, otherwise muted with a "Tap for sound" button.
+  // When an episode ends, go straight to the next one, like a reel feed.
+  const vid = document.getElementById("vid");
+  if (vid) {
+    const unmute = document.getElementById("unmute");
+    vid.play().catch(() => { vid.muted = true; unmute.hidden = false; return vid.play(); }).catch(() => {});
+    unmute.onclick = () => { vid.muted = false; unmute.hidden = true; };
+    vid.addEventListener("ended", () => { if (next) location.hash = href(next); });
+  }
 
   document.getElementById("fs")?.addEventListener("click", () => {
     if (document.fullscreenElement) document.exitFullscreen();

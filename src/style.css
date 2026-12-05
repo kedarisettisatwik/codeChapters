@@ -296,3 +296,95 @@ body.watching { overflow: hidden; height: 100dvh; }
 /* Order boxes are tiny; hide the spinners so the digits fit */
 input[type=number] { -moz-appearance: textfield; appearance: textfield; padding: 8px; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ---------- Particles ---------- */
+.particles { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
+#app { position: relative; z-index: 1; }
+body.watching .particles { display: none; }
+
+/* ---------- Install app ---------- */
+.install[hidden] { display: none; }
+.sheet { width: min(420px, calc(100vw - 32px)); border: 1px solid var(--line-2); border-radius: var(--r-panel); background: var(--s1); color: var(--text); padding: 24px; }
+.sheet::backdrop { background: rgba(0, 0, 0, .6); }
+.sheet h2 { font-size: 18px; margin-bottom: 16px; }
+.sheet ol { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 12px; color: var(--text-2); }
+.sheet li { display: flex; align-items: center; gap: 12px; }
+.sheet li .i { color: var(--text); }
+.sheet b { color: var(--text); font-weight: 500; }
+
+/* ---------- Landing ---------- */
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 14px; background: var(--s2); border: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
+.pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: live 2s ease-out infinite; }
+@keyframes live { 0% { box-shadow: 0 0 0 0 rgba(255, 106, 69, .5); } 70%, 100% { box-shadow: 0 0 0 6px rgba(255, 106, 69, 0); } }
+.term-log { font: 13.5px/1.9 var(--mono); padding: 20px 20px 24px; min-height: 300px; white-space: pre-wrap; }
+.term-row { display: flex; justify-content: space-between; gap: 12px; }
+.term-end { margin-top: 12px; }
+.tk-ok { color: var(--ok); } .tk-a { color: var(--accent); }
+.meter { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--s3); vertical-align: middle; overflow: hidden; margin-right: 10px; }
+.meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s linear; }
+
+.card.soon .thumb::after { content: ""; position: absolute; inset: 0; background: rgba(14, 14, 16, .3); }
+.tag { position: absolute; left: 8px; top: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px;
+  background: rgba(14, 14, 16, .78); backdrop-filter: blur(6px); font-size: 12px; color: var(--text); }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.step { background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 24px; display: grid; gap: 8px; align-content: start; }
+.step .ico { width: 44px; height: 44px; border-radius: var(--r-card); display: grid; place-items: center; background: var(--s2); margin-bottom: 8px; }
+.step h3 { font-size: 16px; }
+.step p { color: var(--text-2); font-size: 14px; }
+
+/* ---------- Instagram support ---------- */
+.ig { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 40px; align-items: center; background: var(--s1); border: 1px solid var(--line);
+  border-radius: 20px; padding: 40px; overflow: hidden; }
+.who { display: grid; gap: 8px; }
+.who h2 { font-size: 22px; }
+.who .handle { color: var(--text-2); }
+.who p { color: var(--text-2); max-width: 52ch; }
+.help { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 4px; color: var(--text-2); font-size: 13px; }
+.help span { display: inline-flex; align-items: center; gap: 6px; }
+.ig-acts { display: grid; gap: 8px; }
+
+/* Avatar: story ring, orbiting code glyphs, brand badge, leans toward the pointer */
+.ava { --size: 132px; position: relative; display: grid; place-items: center; width: calc(var(--size) + 64px); height: calc(var(--size) + 64px); perspective: 600px; }
+.ava .ring { position: absolute; width: calc(var(--size) + 14px); height: calc(var(--size) + 14px); animation: spin 18s linear infinite; }
+.ava .photo { width: var(--size); height: var(--size); border-radius: 50%; overflow: hidden; background: var(--s2);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s var(--ease); }
+.ava .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s var(--ease); }
+.ava:hover .photo img { transform: scale(1.05); }
+.ava .badge-mark { position: absolute; right: 30px; bottom: 30px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bg); border: 1px solid var(--line-2); color: var(--text); }
+.orbit { position: absolute; inset: 0; }
+.orbit b { position: absolute; left: 50%; top: 50%; margin: -11px 0 0 -16px; width: 32px; height: 22px; display: grid; place-items: center; border-radius: 6px;
+  font: 500 11px var(--mono); color: var(--text-2); background: var(--s2); border: 1px solid var(--line);
+  animation: orbit 24s linear infinite; animation-delay: calc(var(--i) * -4s); }
+.orbit b:nth-child(2) { color: var(--accent); }
+@keyframes orbit { from { transform: rotate(0deg) translateX(calc(var(--size) / 2 + 30px)) rotate(0deg); } to { transform: rotate(360deg) translateX(calc(var(--size) / 2 + 30px)) rotate(-360deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.foot { position: relative; z-index: 1; max-width: 1440px; margin: 32px auto 0; padding: 24px var(--edge) 40px; border-top: 1px solid var(--line);
+  color: var(--text-3); font-size: 13px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.foot a:hover { color: var(--text); }
+
+/* Player: video files and YouTube sit on black, Instagram's embed is white */
+.reel-box.dark { background: #000; position: relative; }
+.reel-box video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+.unmute { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px;
+  border: 0; border-radius: 18px; background: rgba(14, 14, 16, .8); color: var(--text); font: 500 13px var(--sans); cursor: pointer; }
+.unmute[hidden] { display: none; }
+
+@media (max-width: 900px) {
+  .steps { grid-template-columns: 1fr; }
+  .ig { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 32px 24px; gap: 20px; }
+  .who { justify-items: center; }
+  .help { justify-content: center; }
+  .ig-acts { grid-auto-flow: column; }
+}
+@media (max-width: 600px) {
+  .install span { display: none; }
+  .install { width: 36px; padding: 0; }
+  .term-log { font-size: 12px; min-height: 270px; padding: 16px; }
+  .meter { width: 64px; }
+  .ava { --size: 112px; }
+  .ig-acts { grid-auto-flow: row; width: 100%; }
+}
+.card.soon .thumb-fallback { padding-top: 40px; }

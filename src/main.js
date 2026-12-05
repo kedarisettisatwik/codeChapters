@@ -3,6 +3,8 @@ import { route } from "./router.js";
 import { configMissing } from "./firebase.js";
 import { esc } from "./utils.js";
 import { mark, icon } from "./icons.js";
+import "./pwa.js";
+import { startParticles } from "./particles.js";
 
 const loader = `<div class="loading" aria-label="Loading"><span class="loader">${mark(40)}</span></div>`;
 const failBox = (msg) => `<div class="loading"><span class="fail">${icon("alert", 24)}</span>${msg}</div>`;
@@ -72,3 +74,4 @@ window.addEventListener("beforeunload", (e) => {
   if (current?.canLeave && !current.canLeave(true)) { e.preventDefault(); e.returnValue = ""; }
 });
 render();
+startParticles();

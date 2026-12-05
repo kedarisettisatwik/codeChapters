@@ -3,14 +3,22 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
 
 export const byOrder = (arr) => [...(arr || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-/** Shortcode from an Instagram reel/post URL, or null. */
-export function reelShortcode(url) {
-  const m = String(url || "").match(/instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
-  return m ? m[1] : null;
-}
-export function reelEmbedUrl(url) {
-  const code = reelShortcode(url);
-  return code ? `https://www.instagram.com/reel/${code}/embed/` : null;
+/**
+ * Where an episode's video lives and how to play it, or null if the link isn't usable.
+ *   youtube:   Shorts / watch / youtu.be links, plays inline and autoplays
+ *   file:      a direct .mp4 / .webm / .mov link (e.g. Firebase Storage), plays inline and autoplays
+ *   instagram: reel embed; Instagram doesn't allow autoplay and its play button opens instagram.com
+ */
+export function videoSource(url) {
+  const u = String(url || "").trim();
+  let m = u.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (m) return { kind: "youtube", id: m[1],
+    src: `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1` };
+  m = u.match(/^https:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+  if (m) return { kind: "instagram", src: `https://www.instagram.com/reel/${m[1]}/embed/` };
+  if (/^https:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(u) || /^https:\/\/firebasestorage\.googleapis\.com\/\S+/.test(u))
+    return { kind: "file", src: u };
+  return null;
 }
 
 /** Only allow http(s) image URLs into src attributes. */

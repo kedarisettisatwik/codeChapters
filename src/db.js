@@ -24,11 +24,22 @@ export const newEpisodeId = (cid, sid) => doc(episodesCol(cid, sid)).id;
 const treeCache = new Map();
 export const clearCache = () => treeCache.clear();
 
-/** Published courses for the user view, with season/episode counts. */
+/** Published courses for the user view. */
 export async function listPublishedCourses() {
   // Filter only (no orderBy) so no composite index is needed; sort here.
   const snap = await getDocs(query(coursesCol(), where("published", "==", true)));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
+}
+
+/** Courses marked Coming soon: card details only, their seasons stay unreadable. */
+export async function listComingSoon() {
+  try {
+    const snap = await getDocs(query(coursesCol(), where("comingSoon", "==", true)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.published).sort(byOrder);
+  } catch (e) {
+    if (e?.code === "permission-denied") return []; // rules without comingSoon not yet deployed
+    throw e;
+  }
 }
 
 /** All courses, drafts included (admin only; rules reject other callers). */
@@ -80,6 +91,7 @@ export async function saveCourseTree(course, original) {
     thumbnailUrl: (course.thumbnailUrl || "").trim(),
     order: Number(course.order) || 0,
     published: !!course.published,
+    comingSoon: !course.published && !!course.comingSoon,
     updatedAt: serverTimestamp(),
   };
   if (!original) data.createdAt = serverTimestamp();

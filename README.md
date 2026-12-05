@@ -1,9 +1,9 @@
 # codeChapters
 
-A Netflix-style site for short coding courses. Each course has seasons, each season has episodes, and each episode is an Instagram reel.
+A Netflix-style site for short coding courses. Each course has seasons, each season has episodes, and each episode is a short video: a YouTube Short, a direct .mp4 link or an Instagram reel.
 
 - **Users** need no login. They browse courses, pick a season and watch episodes in a full-screen reel player with Back, Previous and Next. A **Continue watching** row on the home page and a Resume button on each course remember where they stopped (kept in the browser's localStorage, so it's per device).
-- **Admin** signs in with email and password (no sign up). Only Firebase Auth UID `D95yNzRb88hcLCWMeJg2Gjzgu6P2` can get in and write data.
+- **Admin** signs in with email and password (no sign up). Each course is Published, Coming soon (card and thumbnail shown, episodes locked) or Draft. Only Firebase Auth UID `D95yNzRb88hcLCWMeJg2Gjzgu6P2` can get in and write data.
 
 Built with plain JavaScript, [Vite](https://vite.dev) and Firebase (Firestore + Auth).
 
@@ -63,13 +63,13 @@ The app uses hash routes, so it works on any static host without rewrite rules.
 
 ```
 courses/{courseId}
-  title, description, thumbnailUrl, order (number), published (bool), createdAt, updatedAt
+  title, description, thumbnailUrl, order (number), published (bool), comingSoon (bool), createdAt, updatedAt
 
 courses/{courseId}/seasons/{seasonId}
   title, order
 
 courses/{courseId}/seasons/{seasonId}/episodes/{episodeId}
-  title, reelUrl ("https://www.instagram.com/reel/<code>/"), order
+  title, reelUrl (YouTube, .mp4 or Instagram link), order
 ```
 
 Everything is sorted by `order`. "Next" goes through a season's episodes, then on to the first episode of the next season. Draft courses (`published: false`) are hidden from users by the rules, not just the UI.
@@ -80,6 +80,8 @@ Everything is sorted by `order`. "Next" goes through a season's episodes, then o
 src/firebase.js    Firebase init from .env
 src/icons.js       inline Lucide icons and the logo mark
 src/progress.js    Continue watching (localStorage)
+src/pwa.js         install button + service worker registration
+src/particles.js   background particles
 src/auth.js        admin sign-in + UID check (loaded on admin pages only)
 src/db.js          all Firestore reads and writes
 src/router.js      hash router
@@ -88,7 +90,16 @@ src/style.css      styles
 firestore.rules    security rules (admin UID hard-coded here)
 ```
 
-## Known limits of Instagram embeds
+## Video links
 
-- Reels can't autoplay and the site can't detect when one ends, so moving on is always a tap on Next.
-- Only public reels embed. The embed shows Instagram's header and branding.
+| Link | Plays inside the site | Autoplay | Moves to the next episode on its own |
+|---|---|---|---|
+| YouTube Shorts / YouTube (`youtube.com/shorts/…`, `youtu.be/…`) | Yes | Yes, when the browser allows sound; otherwise one tap | No |
+| Direct file (`https://….mp4`, `.webm`, `.mov`, Firebase Storage links) | Yes | Yes (falls back to muted with a "Tap for sound" button) | Yes |
+| Instagram reel | Preview only | No, Instagram doesn't allow it | No |
+
+Instagram's embed can't autoplay, and tapping play opens instagram.com. For the in-site experience, upload the same video as a YouTube Short (or host the .mp4) and paste that link instead.
+
+## App install (PWA)
+
+`public/manifest.webmanifest`, the icons and `public/sw.js` make the site installable. The home page shows **Install app** in the top bar when the browser offers it (Chrome, Edge, Android) and on iPhone/iPad, where it explains Share > Add to Home Screen.

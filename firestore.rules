@@ -14,11 +14,13 @@ service cloud.firestore {
       return d.title is string && d.title.size() > 0 && d.title.size() <= 120
         && d.order is number
         && d.published is bool
+        && (!('comingSoon' in d) || d.comingSoon is bool)
         && (!('thumbnailUrl' in d) || d.thumbnailUrl is string);
     }
 
     match /courses/{courseId} {
-      allow read: if resource.data.published == true || isAdmin();
+      // Coming soon courses show their card; their seasons and episodes stay locked below.
+      allow read: if resource.data.published == true || resource.data.get('comingSoon', false) == true || isAdmin();
       allow create, update: if isAdmin() && validCourse();
       allow delete: if isAdmin();
 
@@ -33,7 +35,8 @@ service cloud.firestore {
           allow create, update: if isAdmin()
             && request.resource.data.title is string
             && request.resource.data.reelUrl is string
-            && request.resource.data.reelUrl.matches('https://(www[.])?instagram[.]com/.*')
+            && request.resource.data.reelUrl.matches('https://.+')
+            && request.resource.data.reelUrl.size() <= 1000
             && request.resource.data.order is number;
           allow delete: if isAdmin();
         }

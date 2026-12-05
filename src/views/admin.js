@@ -4,7 +4,7 @@ import {
   listAllCourses, getCourseTree, saveCourseTree, deleteCourse,
   newCourseId, newSeasonId, newEpisodeId,
 } from "../db.js";
-import { esc, byOrder, reelShortcode, safeUrl, thumb, toast } from "../utils.js";
+import { esc, byOrder, videoSource, safeUrl, thumb, toast } from "../utils.js";
 import { logo, icon } from "../icons.js";
 
 export default async function admin(app, stale) {
@@ -56,7 +56,7 @@ export default async function admin(app, stale) {
 
   function startNew() {
     const maxOrder = Math.max(0, ...courses.map((c) => c.order || 0));
-    editing = { id: newCourseId(), title: "", description: "", thumbnailUrl: "", order: maxOrder + 1, published: false, seasons: [] };
+    editing = { id: newCourseId(), title: "", description: "", thumbnailUrl: "", order: maxOrder + 1, published: false, comingSoon: false, seasons: [] };
     original = null;
     dirty = true;
     renderList(); renderEditor();
@@ -70,7 +70,7 @@ export default async function admin(app, stale) {
       <button data-id="${esc(c.id)}" class="${editing?.id === c.id ? "active" : ""}">
         ${thumb(c.thumbnailUrl, c.title)}
         <span class="grow"><strong>${esc(c.title || "Untitled")}</strong><br>
-          <span class="status ${c._new ? "" : c.published ? "live" : ""}">${c._new ? "Not saved" : c.published ? "Published" : "Draft"}</span></span>
+          <span class="status ${c._new ? "" : c.published ? "live" : c.comingSoon ? "soon" : ""}">${c._new ? "Not saved" : c.published ? "Published" : c.comingSoon ? "Coming soon" : "Draft"}</span></span>
       </button>`).join("") || `<p class="muted small">No courses yet. Create your first one</p>`;
   }
 
@@ -87,13 +87,14 @@ export default async function admin(app, stale) {
           <input data-f="thumbnailUrl" value="${esc(c.thumbnailUrl)}" placeholder="https://…/image.jpg">
           <img class="thumb-preview" id="thumbPreview" ${preview ? `src="${esc(preview)}"` : ""} alt="" onerror="this.style.opacity=.15"></div>
         <div><label>Display order</label><input data-f="order" type="number" min="1" value="${c.order ?? 1}"></div>
-        <div><label>Visibility</label><select data-f="published">
-          <option value="true" ${c.published ? "selected" : ""}>Published (users can see it)</option>
-          <option value="false" ${!c.published ? "selected" : ""}>Draft (hidden)</option></select></div>
+        <div><label>Visibility</label><select data-f="visibility">
+          <option value="published" ${c.published ? "selected" : ""}>Published: visible and playable</option>
+          <option value="soon" ${!c.published && c.comingSoon ? "selected" : ""}>Coming soon: card shown, episodes locked</option>
+          <option value="draft" ${!c.published && !c.comingSoon ? "selected" : ""}>Draft: hidden</option></select></div>
       </div>
 
       <h2 class="mt">Seasons and episodes</h2>
-      <p class="muted small">Number boxes set the order. Next on the player carries on into the next season</p>
+      <p class="muted small">Number boxes set the order. Next on the player carries on into the next season.<br>Video links: YouTube Shorts and direct .mp4 links autoplay inside the site. Instagram reels can't autoplay and their play button opens Instagram</p>
       ${byOrder(c.seasons).map((s) => {
         const si = c.seasons.indexOf(s);
         return `<div class="season-block">
@@ -104,11 +105,11 @@ export default async function admin(app, stale) {
           </div>
           ${byOrder(s.episodes).map((e) => {
             const ei = s.episodes.indexOf(e);
-            const bad = e.reelUrl && !reelShortcode(e.reelUrl);
+            const bad = e.reelUrl && !videoSource(e.reelUrl);
             return `<div class="ep-row">
               <input class="order" data-s="${si}" data-e="${ei}" data-f="order" type="number" min="1" value="${e.order}" title="Episode order">
               <input data-s="${si}" data-e="${ei}" data-f="title" value="${esc(e.title)}" placeholder="Episode title" maxlength="160">
-              <input class="${bad ? "bad" : ""}" data-s="${si}" data-e="${ei}" data-f="reelUrl" value="${esc(e.reelUrl)}" placeholder="https://www.instagram.com/reel/…">
+              <input class="${bad ? "bad" : ""}" data-s="${si}" data-e="${ei}" data-f="reelUrl" value="${esc(e.reelUrl)}" placeholder="YouTube Shorts, .mp4 or Instagram reel link">
               <button class="icon-link danger" data-act="delEp" data-s="${si}" data-e="${ei}" title="Delete episode" aria-label="Delete episode">${icon("x", 16)}</button>
             </div>`;
           }).join("") || `<p class="muted small pad">No episodes yet</p>`}
@@ -131,7 +132,7 @@ export default async function admin(app, stale) {
       if (!s.title.trim()) return "Every season needs a title";
       for (const e of s.episodes) {
         if (!e.title.trim()) return `An episode in "${s.title}" has no title`;
-        if (!reelShortcode(e.reelUrl)) return `"${e.title}" needs a valid Instagram reel link`;
+        if (!videoSource(e.reelUrl)) return `"${e.title}" needs a YouTube, .mp4 or Instagram link`;
       }
     }
     return null;
@@ -146,11 +147,11 @@ export default async function admin(app, stale) {
     if (el.dataset.e !== undefined) target = target.episodes[+el.dataset.e];
     let v = el.value;
     if (f === "order") v = Number(v) || 0;
-    if (f === "published") v = v === "true";
-    target[f] = v;
+    if (f === "visibility") { target.published = v === "published"; target.comingSoon = v === "soon"; }
+    else target[f] = v;
     dirty = true;
     if (f === "thumbnailUrl") { const p = $("thumbPreview"); const u = safeUrl(v); p.style.opacity = 1; u ? (p.src = u) : p.removeAttribute("src"); }
-    if (f === "reelUrl") el.classList.toggle("bad", !!v && !reelShortcode(v));
+    if (f === "reelUrl") el.classList.toggle("bad", !!v && !videoSource(v));
   });
   // Re-sort once an order box loses focus.
   $("editor").addEventListener("change", (ev) => { if (ev.target.dataset.f === "order") renderEditor(); });

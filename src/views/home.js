@@ -1,9 +1,153 @@
-import { listPublishedCourses, getCourseTree, playlist } from "../db.js";
+import { listPublishedCourses, listComingSoon, getCourseTree, playlist } from "../db.js";
 import { link } from "../router.js";
 import { esc, thumb, plural } from "../utils.js";
-import { icon } from "../icons.js";
+import { icon, mark } from "../icons.js";
+import { installButton } from "../pwa.js";
+import meUrl from "../assets/me.webp";
 import { continueList, getProgress, forget } from "../progress.js";
 import { topbar, adminLink, codeWindow } from "./common.js";
+
+const IG = "https://www.instagram.com/codechapters/";
+const SITE = "https://kedarisettisatwik.github.io/codeChapters/";
+
+/* ---------- Sections ---------- */
+
+const landingHero = () => `
+  <section class="hero">
+    <div class="hero-text rise">
+      <span class="pill"><i></i>First chapters are being recorded</span>
+      <h1>Short coding courses, one reel at a time</h1>
+      <p class="lede">Every course is split into seasons and episodes, and every episode is a short reel. Pick a course, watch a reel, and carry on where you left off.</p>
+      <div class="actions">
+        <a class="btn primary" href="${IG}" target="_blank" rel="noopener">${icon("instagram")}Follow on Instagram</a>
+        <a class="btn" href="#how" data-scroll>${icon("help")}How it works</a>
+      </div>
+    </div>
+    <div class="code-win term" aria-label="Animated build log: the first course is being prepared">
+      <div class="code-bar"><i></i><i></i><i></i><span>terminal — codeChapters</span></div>
+      <div class="term-log" id="termLog"></div>
+    </div>
+  </section>`;
+
+function soonRow(soon) {
+  if (!soon.length) return "";
+  return `
+    <section class="row rise" style="--d:2">
+      <h2 class="row-title">${icon("clock")}Coming soon</h2>
+      <div class="grid">
+        ${soon.map((c, i) => `
+          <div class="card soon" style="--i:${i}" aria-label="${esc(c.title)}, coming soon">
+            <div class="thumb">${thumb(c.thumbnailUrl, c.title)}<span class="tag">${icon("clock", 14)}Coming soon</span></div>
+            <div class="meta"><h3>${esc(c.title)}</h3>${c.description ? `<p>${esc(c.description)}</p>` : ""}</div>
+          </div>`).join("")}
+      </div>
+    </section>`;
+}
+
+const howItWorks = () => `
+  <section class="row" id="how">
+    <h2 class="row-title">${icon("book")}How it works</h2>
+    <div class="steps">
+      <div class="step"><span class="ico">${icon("layers", 20)}</span><h3>Pick a course</h3><p>Each course is broken into seasons, so you always know what comes next</p></div>
+      <div class="step"><span class="ico">${icon("phone", 20)}</span><h3>Watch one reel</h3><p>One idea per episode, short enough for a break between classes</p></div>
+      <div class="step"><span class="ico">${icon("restart", 20)}</span><h3>Carry on later</h3><p>Continue watching remembers the episode you stopped at on this device</p></div>
+    </div>
+  </section>`;
+
+const GLYPHS = ["{ }", "</>", "( )", "=>", ";", "#"];
+const instagram = () => `
+  <section class="row">
+    <div class="ig" id="ig">
+      <a class="ava" id="ava" href="${IG}" target="_blank" rel="noopener" aria-label="codeChapters on Instagram">
+        <span class="orbit" aria-hidden="true">${GLYPHS.map((g, i) => `<b style="--i:${i}">${esc(g)}</b>`).join("")}</span>
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <defs><linearGradient id="igRing" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6a45"/><stop offset="1" stop-color="#ffb36b"/></linearGradient></defs>
+          <circle cx="60" cy="60" r="57" fill="none" stroke="url(#igRing)" stroke-width="3" stroke-dasharray="20 7" stroke-linecap="round"/>
+        </svg>
+        <span class="photo"><img src="${meUrl}" alt="Profile picture of the codeChapters creator" width="256" height="256"></span>
+        <span class="badge-mark" aria-hidden="true">${mark(18)}</span>
+      </a>
+      <div class="who">
+        <h2>Support codeChapters on Instagram</h2>
+        <span class="mono handle">@codechapters</span>
+        <p>New reels land on Instagram first. Follow along, and if an episode helped you, a like or a share helps more people find it.</p>
+        <div class="help"><span>${icon("heart", 16)}Like</span><span>${icon("comment", 16)}Comment a topic</span><span>${icon("send", 16)}Share with a friend</span></div>
+      </div>
+      <div class="ig-acts">
+        <a class="btn primary" href="${IG}" target="_blank" rel="noopener">${icon("instagram")}Follow</a>
+        <button class="btn" id="copyLink" type="button">${icon("link")}<span>Copy site link</span></button>
+      </div>
+    </div>
+  </section>`;
+
+const footer = () => `<footer class="foot"><span>codeChapters · short coding courses</span><a href="${IG}" target="_blank" rel="noopener">@codechapters on Instagram</a></footer>`;
+
+/* ---------- Behaviour ---------- */
+
+const TERM = [
+  ["$ ", "npm run build:chapters", "tk-f"],
+  ["› ", "writing season 1", "", "done"],
+  ["› ", "recording episode 1", "", "done"],
+  ["› ", "editing reels", "", "done"],
+  ["› ", "uploading to Instagram", "", "meter"],
+];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Types the build log, then starts over. Stops once the element leaves the page. */
+async function runTerminal(log) {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const live = () => log.isConnected;
+  while (live()) {
+    log.innerHTML = `<div class="tk-c">// building the first course</div>`;
+    for (const [pre, text, cls, end] of TERM) {
+      const row = document.createElement("div");
+      row.className = "term-row";
+      const left = document.createElement("span");
+      row.append(left);
+      log.append(row);
+      for (let i = reduce ? text.length : 0; i <= text.length; i++) {
+        left.innerHTML = `<span class="tk-c">${pre}</span><span class="${cls}">${esc(text.slice(0, i))}</span><span class="caret"></span>`;
+        if (!reduce) await sleep(32);
+      }
+      left.innerHTML = `<span class="tk-c">${pre}</span><span class="${cls}">${esc(text)}</span>`;
+      if (end === "done") { await sleep(reduce ? 0 : 450); row.insertAdjacentHTML("beforeend", `<span class="tk-ok">done</span>`); }
+      if (end === "meter") {
+        row.insertAdjacentHTML("beforeend", `<span><span class="meter"><span></span></span><span class="tk-a">0%</span></span>`);
+        const bar = row.querySelector(".meter span"), pc = row.querySelector(".tk-a");
+        for (let p = reduce ? 72 : 0; p <= 72; p += 4) { bar.style.width = p + "%"; pc.textContent = p + "%"; if (!reduce) await sleep(110); }
+      }
+      if (!live()) return;
+      await sleep(reduce ? 0 : 220);
+    }
+    log.insertAdjacentHTML("beforeend", `<div class="term-end"><span class="tk-s">first chapters coming soon</span><span class="caret"></span></div>`);
+    if (reduce) return;
+    await sleep(4500);
+  }
+}
+
+function bindShared(app) {
+  app.querySelector("#copyLink")?.addEventListener("click", async (e) => {
+    const label = e.currentTarget.querySelector("span");
+    try { await navigator.clipboard.writeText(SITE); label.textContent = "Link copied"; }
+    catch { label.textContent = SITE.replace("https://", ""); }
+    setTimeout(() => (label.textContent = "Copy site link"), 2500);
+  });
+  // Photo leans toward the pointer.
+  const ig = app.querySelector("#ig"), ava = app.querySelector("#ava");
+  if (ig && ava && matchMedia("(hover: hover)").matches) {
+    ig.addEventListener("pointermove", (e) => {
+      const r = ava.getBoundingClientRect();
+      const x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
+      ava.style.setProperty("--ry", (x * 30).toFixed(2) + "deg");
+      ava.style.setProperty("--rx", (-y * 30).toFixed(2) + "deg");
+    });
+    ig.addEventListener("pointerleave", () => { ava.style.removeProperty("--rx"); ava.style.removeProperty("--ry"); });
+  }
+  app.querySelector("[data-scroll]")?.addEventListener("click", (e) => {
+    e.preventDefault(); // keep the hash router on #/
+    document.getElementById("how").scrollIntoView({ behavior: "smooth" });
+  });
+}
 
 const pct = (p) => Math.round(((p.index + 1) / Math.max(1, p.total)) * 100);
 
@@ -40,12 +184,14 @@ function continueRow(courses) {
 
 export default async function home(app, stale) {
   document.title = "codeChapters";
-  const courses = await listPublishedCourses();
+  const [courses, soon] = await Promise.all([listPublishedCourses(), listComingSoon()]);
   if (stale()) return;
-  const top = topbar(adminLink());
+  const top = topbar(installButton() + adminLink());
 
   if (!courses.length) {
-    app.innerHTML = top + `<main class="wrap"><div class="empty">${icon("film", 28)}<p>No courses yet. Check back soon</p></div></main>`;
+    app.innerHTML = top + landingHero() + `<main class="wrap">${soonRow(soon)}${howItWorks()}${instagram()}</main>` + footer();
+    bindShared(app);
+    runTerminal(app.querySelector("#termLog"));
     return;
   }
 
@@ -92,7 +238,10 @@ export default async function home(app, stale) {
           }).join("")}
         </div>
       </section>
-    </main>`;
+      ${soonRow(soon)}
+      ${instagram()}
+    </main>` + footer();
+  bindShared(app);
 
   app.querySelector("#continueSlot").addEventListener("click", (e) => {
     const b = e.target.closest("[data-forget]");
