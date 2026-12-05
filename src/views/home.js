@@ -36,10 +36,10 @@ function soonRow(soon) {
       <h2 class="row-title">${icon("clock")}Coming soon</h2>
       <div class="grid">
         ${soon.map((c, i) => `
-          <div class="card soon" style="--i:${i}" aria-label="${esc(c.title)}, coming soon">
+          <a class="card soon" href="${link.course(c.id)}" style="--i:${i}" aria-label="${esc(c.title)}, coming soon">
             <div class="thumb">${thumb(c.thumbnailUrl, c.title)}<span class="tag">${icon("clock", 14)}Coming soon</span></div>
             <div class="meta"><h3>${esc(c.title)}</h3>${c.description ? `<p>${esc(c.description)}</p>` : ""}</div>
-          </div>`).join("")}
+          </a>`).join("")}
       </div>
     </section>`;
 }

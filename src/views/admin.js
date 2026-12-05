@@ -1,10 +1,9 @@
 import { link } from "../router.js";
 import { currentUser, isAdmin, signOut } from "../auth.js";
 import {
-  listAllCourses, getCourseTree, saveCourseTree, deleteCourse,
-  newCourseId, newSeasonId, newEpisodeId,
+  listAllCourses, ensureCatalog, getCourseTree, saveCourseTree, newSeasonId, newEpisodeId,
 } from "../db.js";
-import { esc, byOrder, videoSource, safeUrl, thumb, toast } from "../utils.js";
+import { esc, byOrder, videoSource, thumb, toast } from "../utils.js";
 import { logo, icon } from "../icons.js";
 
 export default async function admin(app, stale) {
@@ -23,7 +22,7 @@ export default async function admin(app, stale) {
     </div></header>
     <div class="admin-layout">
       <aside class="panel">
-        <div class="panel-head"><h2>Courses</h2><button class="btn primary small" id="newCourse">${icon("plus", 16)}New</button></div>
+        <div class="panel-head"><h2>Courses</h2><span class="muted small mono" id="courseCount"></span></div>
         <div class="course-list" id="courseList"><p class="muted">Loading…</p></div>
       </aside>
       <section class="panel" id="editor"><p class="muted">Loading…</p></section>
@@ -32,7 +31,7 @@ export default async function admin(app, stale) {
   const $ = (id) => document.getElementById(id);
   let courses = [];          // summaries from Firestore
   let editing = null;        // course tree being edited
-  let original = null;       // tree as loaded (null = new course)
+  let original = null;       // tree as loaded
   let dirty = false;
   let busy = false;
 
@@ -41,6 +40,7 @@ export default async function admin(app, stale) {
 
   async function loadList() {
     courses = await listAllCourses();
+    if (await ensureCatalog(courses)) courses = await listAllCourses(); // first visit: create the 13 courses
     renderList();
   }
 
@@ -54,43 +54,32 @@ export default async function admin(app, stale) {
     renderList(); renderEditor();
   }
 
-  function startNew() {
-    const maxOrder = Math.max(0, ...courses.map((c) => c.order || 0));
-    editing = { id: newCourseId(), title: "", description: "", thumbnailUrl: "", order: maxOrder + 1, published: false, comingSoon: false, seasons: [] };
-    original = null;
-    dirty = true;
-    renderList(); renderEditor();
-    $("editor").querySelector("[data-f=title]")?.focus();
-  }
-
   function renderList() {
-    const items = [...courses];
-    if (editing && !original) items.push({ ...editing, title: editing.title || "New course", _new: true });
-    $("courseList").innerHTML = byOrder(items).map((c) => `
+    $("courseCount").textContent = `${courses.filter((c) => c.published).length}/${courses.length} live`;
+    $("courseList").innerHTML = courses.map((c) => `
       <button data-id="${esc(c.id)}" class="${editing?.id === c.id ? "active" : ""}">
         ${thumb(c.thumbnailUrl, c.title)}
-        <span class="grow"><strong>${esc(c.title || "Untitled")}</strong><br>
-          <span class="status ${c._new ? "" : c.published ? "live" : c.comingSoon ? "soon" : ""}">${c._new ? "Not saved" : c.published ? "Published" : c.comingSoon ? "Coming soon" : "Draft"}</span></span>
-      </button>`).join("") || `<p class="muted small">No courses yet. Create your first one</p>`;
+        <span class="grow"><strong>${esc(c.title)}</strong><br>
+          <span class="status ${c.published ? "live" : "soon"}">${c.published ? "Published" : "Coming soon"}</span></span>
+      </button>`).join("");
   }
 
   function renderEditor() {
     const c = editing;
-    if (!c) { $("editor").innerHTML = `<div class="empty">${icon("layers", 28)}<p>Pick a course, or create a new one</p></div>`; return; }
-    const preview = safeUrl(c.thumbnailUrl);
+    if (!c) { $("editor").innerHTML = `<div class="empty">${icon("layers", 28)}<p>Pick a course</p></div>`; return; }
     $("editor").innerHTML = `
-      <h2>${original ? "Edit course" : "New course"}</h2>
-      <div class="form-grid">
-        <div class="full"><label>Title</label><input data-f="title" value="${esc(c.title)}" placeholder="e.g. JavaScript in Reels" maxlength="120"></div>
-        <div class="full"><label>Description</label><textarea data-f="description" rows="2" maxlength="500">${esc(c.description)}</textarea></div>
-        <div class="full"><label>Thumbnail image URL</label>
-          <input data-f="thumbnailUrl" value="${esc(c.thumbnailUrl)}" placeholder="https://…/image.jpg">
-          <img class="thumb-preview" id="thumbPreview" ${preview ? `src="${esc(preview)}"` : ""} alt="" onerror="this.style.opacity=.15"></div>
-        <div><label>Display order</label><input data-f="order" type="number" min="1" value="${c.order ?? 1}"></div>
-        <div><label>Visibility</label><select data-f="visibility">
-          <option value="published" ${c.published ? "selected" : ""}>Published: visible and playable</option>
-          <option value="soon" ${!c.published && c.comingSoon ? "selected" : ""}>Coming soon: card shown, episodes locked</option>
-          <option value="draft" ${!c.published && !c.comingSoon ? "selected" : ""}>Draft: hidden</option></select></div>
+      <div class="course-head">
+        ${thumb(c.thumbnailUrl, c.title, "cover")}
+        <div class="course-head-text">
+          <h2>${esc(c.title)}</h2>
+          <p class="muted small">${esc(c.description)}</p>
+          <p class="small ${c.pdf ? "" : "muted"}">${icon("download", 16)}${c.pdf ? `<a class="link" href="${esc(c.pdf)}" target="_blank" rel="noopener">PDF linked</a>` : "No PDF link yet (set in src/catalog.js)"}</p>
+          <label for="vis">Status</label>
+          <select id="vis" data-f="visibility">
+            <option value="soon" ${!c.published ? "selected" : ""}>Coming soon: course page and PDF shown, episodes locked</option>
+            <option value="published" ${c.published ? "selected" : ""}>Published: episodes playable</option>
+          </select>
+        </div>
       </div>
 
       <h2 class="mt">Seasons and episodes</h2>
@@ -120,14 +109,12 @@ export default async function admin(app, stale) {
       <div class="toolbar">
         <button class="btn" data-act="addSeason">${icon("plus")}Add season</button>
         <div class="grow"></div>
-        ${original ? `<button class="btn danger" data-act="delCourse">${icon("trash")}Delete</button>
-          <a class="btn" href="${link.course(c.id)}" target="_blank" rel="noopener">${icon("external")}Preview</a>` : ""}
+        <a class="btn" href="${link.course(c.id)}" target="_blank" rel="noopener">${icon("external")}Preview</a>
         <button class="btn primary" data-act="save" ${busy ? "disabled" : ""}>${icon("save")}${busy ? "Saving…" : "Save changes"}</button>
       </div>`;
   }
 
   function validate(c) {
-    if (!c.title.trim()) return "Add a course title";
     for (const s of c.seasons) {
       if (!s.title.trim()) return "Every season needs a title";
       for (const e of s.episodes) {
@@ -150,7 +137,6 @@ export default async function admin(app, stale) {
     if (f === "visibility") { target.published = v === "published"; target.comingSoon = v === "soon"; }
     else target[f] = v;
     dirty = true;
-    if (f === "thumbnailUrl") { const p = $("thumbPreview"); const u = safeUrl(v); p.style.opacity = 1; u ? (p.src = u) : p.removeAttribute("src"); }
     if (f === "reelUrl") el.classList.toggle("bad", !!v && !videoSource(v));
   });
   // Re-sort once an order box loses focus.
@@ -178,12 +164,6 @@ export default async function admin(app, stale) {
       }
       case "delEp":
         c.seasons[si].episodes.splice(ei, 1); dirty = true; renderEditor(); break;
-      case "delCourse":
-        if (!confirm(`Delete "${c.title}" with all its seasons and episodes? This can't be undone.`)) return;
-        busy = true;
-        try { await deleteCourse(c.id); toast("Course deleted"); editing = null; original = null; dirty = false; await loadList(); }
-        catch (e) { console.error(e); toast("Delete failed: " + (e.code || e.message)); }
-        busy = false; renderEditor(); break;
       case "save": {
         const problem = validate(c);
         if (problem) { toast(problem); return; }
@@ -207,10 +187,8 @@ export default async function admin(app, stale) {
   $("courseList").addEventListener("click", (ev) => {
     const b = ev.target.closest("button[data-id]");
     if (!b || b.dataset.id === editing?.id || !confirmDiscard()) return;
-    if (editing && !original && b.dataset.id === editing.id) return;
     open(b.dataset.id);
   });
-  $("newCourse").onclick = () => { if (confirmDiscard()) startNew(); };
   $("signOut").onclick = async () => {
     if (!confirmDiscard()) return;
     dirty = false;

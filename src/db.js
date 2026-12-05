@@ -1,7 +1,8 @@
 /*
  * Firestore data layer.
  *
- *   courses/{courseId}                                   { title, description, thumbnailUrl, order, published, createdAt, updatedAt }
+ *   courses/{courseId}                                   { title, description, thumbnailUrl, order, published, comingSoon, createdAt, updatedAt }
+ *   (courseId is one of the 13 ids in catalog.js; title, cover and PDF come from there)
  *   courses/{courseId}/seasons/{seasonId}                { title, order }
  *   courses/{courseId}/seasons/{seasonId}/episodes/{id}  { title, reelUrl, order }
  */
@@ -9,6 +10,7 @@ import {
   collection, doc, getDoc, getDocs, query, where, orderBy, writeBatch, serverTimestamp,
 } from "firebase/firestore/lite";
 import { db } from "./firebase.js";
+import { CATALOG, withCatalog, fromCatalog } from "./catalog.js";
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 const coursesCol = () => collection(db, "courses");
@@ -16,7 +18,6 @@ const seasonsCol = (cid) => collection(db, "courses", cid, "seasons");
 const episodesCol = (cid, sid) => collection(db, "courses", cid, "seasons", sid, "episodes");
 
 /** Fresh Firestore ids for new items, created client-side before saving. */
-export const newCourseId = () => doc(coursesCol()).id;
 export const newSeasonId = (cid) => doc(seasonsCol(cid)).id;
 export const newEpisodeId = (cid, sid) => doc(episodesCol(cid, sid)).id;
 
@@ -28,14 +29,14 @@ export const clearCache = () => treeCache.clear();
 export async function listPublishedCourses() {
   // Filter only (no orderBy) so no composite index is needed; sort here.
   const snap = await getDocs(query(coursesCol(), where("published", "==", true)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
+  return fromCatalog(snap.docs.map((d) => ({ id: d.id, ...d.data() }))).sort(byOrder);
 }
 
 /** Courses marked Coming soon: card details only, their seasons stay unreadable. */
 export async function listComingSoon() {
   try {
     const snap = await getDocs(query(coursesCol(), where("comingSoon", "==", true)));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.published).sort(byOrder);
+    return fromCatalog(snap.docs.map((d) => ({ id: d.id, ...d.data() }))).filter((c) => !c.published).sort(byOrder);
   } catch (e) {
     if (e?.code === "permission-denied") return []; // rules without comingSoon not yet deployed
     throw e;
@@ -45,7 +46,21 @@ export async function listComingSoon() {
 /** All courses, drafts included (admin only; rules reject other callers). */
 export async function listAllCourses() {
   const snap = await getDocs(query(coursesCol(), orderBy("order")));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return fromCatalog(snap.docs.map((d) => ({ id: d.id, ...d.data() }))).sort(byOrder);
+}
+
+/** Admin only: create any of the 13 catalog courses that aren't in Firestore yet, as Coming soon. */
+export async function ensureCatalog(existing) {
+  const have = new Set(existing.map((c) => c.id));
+  const missing = CATALOG.filter((c) => !have.has(c.id));
+  if (!missing.length) return false;
+  const batch = writeBatch(db);
+  missing.forEach((c) => batch.set(doc(db, "courses", c.id), {
+    title: c.title, description: c.description, thumbnailUrl: "", order: c.order,
+    published: false, comingSoon: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  }));
+  await batch.commit();
+  return true;
 }
 
 /** A course with its seasons and episodes, all sorted by order. Returns null if missing or not readable. */
@@ -58,9 +73,15 @@ export async function getCourseTree(courseId, { fresh = false } = {}) {
     if (e?.code === "permission-denied") return null; // draft course, viewer isn't admin
     throw e;
   }
-  if (!snap.exists()) return null;
-  const course = { id: snap.id, ...snap.data(), seasons: [] };
-  const seasonSnap = await getDocs(query(seasonsCol(courseId), orderBy("order")));
+  const course = snap.exists() ? withCatalog({ id: snap.id, ...snap.data(), seasons: [] }) : null;
+  if (!course) return null;
+  let seasonSnap;
+  try {
+    seasonSnap = await getDocs(query(seasonsCol(courseId), orderBy("order")));
+  } catch (e) {
+    if (e?.code !== "permission-denied") throw e;
+    return course; // Coming soon: visitors can see the course but not its episodes yet
+  }
   course.seasons = await Promise.all(seasonSnap.docs.map(async (s) => {
     const epSnap = await getDocs(query(episodesCol(courseId, s.id), orderBy("order")));
     return { id: s.id, ...s.data(), episodes: epSnap.docs.map((e) => ({ id: e.id, ...e.data() })) };
@@ -113,20 +134,6 @@ export async function saveCourseTree(course, original) {
     s.episodes.forEach((e) => batch.delete(doc(cref, "seasons", s.id, "episodes", e.id)));
     batch.delete(doc(cref, "seasons", s.id));
   });
-  await batch.commit();
-  clearCache();
-}
-
-/** Delete a course and everything under it. */
-export async function deleteCourse(courseId) {
-  const tree = await getCourseTree(courseId, { fresh: true });
-  const batch = writeBatch(db);
-  const cref = doc(db, "courses", courseId);
-  tree?.seasons.forEach((s) => {
-    s.episodes.forEach((e) => batch.delete(doc(cref, "seasons", s.id, "episodes", e.id)));
-    batch.delete(doc(cref, "seasons", s.id));
-  });
-  batch.delete(cref);
   await batch.commit();
   clearCache();
 }

@@ -12,13 +12,13 @@ export default async function coursePage(app, stale) {
   if (stale()) return;
   const top = topbar(adminLink());
 
-  if (!course || !course.published) {
+  if (!course || !(course.published || course.comingSoon)) {
     app.innerHTML = top + `<main class="wrap"><div class="empty">${icon("alert", 28)}<p>Course not found</p><a class="btn" href="${link.home()}">${icon("back")}All courses</a></div></main>`;
     return;
   }
 
   document.title = `${course.title} · codeChapters`;
-  const seasons = byOrder(course.seasons);
+  const seasons = course.published ? byOrder(course.seasons) : []; // Coming soon: episodes stay hidden
   const list = playlist(course);
   const prog = getProgress(course.id);
   const watched = new Set(prog?.watched || []);
@@ -31,10 +31,13 @@ export default async function coursePage(app, stale) {
         <a class="crumb" href="${link.home()}">${icon("back", 16)}All courses</a>
         <h1>${esc(course.title)}</h1>
         ${course.description ? `<p class="lede">${esc(course.description)}</p>` : ""}
-        <p class="eyebrow mono">${plural(seasons.length, "season")} · ${plural(list.length, "episode")}${prog ? ` · ${watched.size} watched` : ""}</p>
+        ${course.published
+          ? `<p class="eyebrow mono">${plural(seasons.length, "season")} · ${plural(list.length, "episode")}${prog ? ` · ${watched.size} watched` : ""}</p>`
+          : `<span class="pill"><i></i>Coming soon · episodes are being recorded</span>`}
         <div class="actions">
           ${start ? `<a class="btn primary" href="${link.watch(course.id, start.season.id, start.episode.id)}">${icon("play")}${resume ? `Resume ${esc(prog.label)}` : prog?.done ? "Watch again" : "Start watching"}</a>` : ""}
           ${resume ? `<a class="btn" href="${link.watch(course.id, list[0].season.id, list[0].episode.id)}">${icon("restart")}Start over</a>` : ""}
+          ${course.pdf ? `<a class="btn${start ? " icon-only" : ""}" href="${esc(course.pdf)}" target="_blank" rel="noopener" title="Download the ${esc(course.title)} PDF" aria-label="Download the ${esc(course.title)} PDF">${icon("download")}<span>Download PDF</span></a>` : ""}
         </div>
       </div>
       ${safeUrl(course.thumbnailUrl) ? `<div class="course-art rise" style="--d:1">${thumb(course.thumbnailUrl, course.title)}</div>` : seasons.length ? codeWindow(course) : ""}
@@ -46,7 +49,12 @@ export default async function coursePage(app, stale) {
 
   const tabs = document.getElementById("tabs");
   const listEl = document.getElementById("episodes");
-  if (!seasons.length) { listEl.outerHTML = `<div class="empty">${icon("film", 28)}<p>Episodes are coming soon</p></div>`; return; }
+  if (!seasons.length) {
+    listEl.outerHTML = `<div class="empty">${icon("clock", 28)}<p>Episodes are coming soon${course.pdf ? ". Download the PDF to get a head start" : ""}</p>
+      <a class="btn" href="https://www.instagram.com/codechapters/" target="_blank" rel="noopener">${icon("instagram")}Follow for new episodes</a></div>`;
+    tabs.remove();
+    return;
+  }
 
   const show = (sid) => {
     tabs.querySelectorAll("button").forEach((b) => {

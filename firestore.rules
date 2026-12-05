@@ -22,7 +22,7 @@ service cloud.firestore {
       // Coming soon courses show their card; their seasons and episodes stay locked below.
       allow read: if resource.data.published == true || resource.data.get('comingSoon', false) == true || isAdmin();
       allow create, update: if isAdmin() && validCourse();
-      allow delete: if isAdmin();
+      allow delete: if false; // the 13 courses are fixed
 
       match /seasons/{seasonId} {
         allow read: if isAdmin() || get(/databases/$(database)/documents/courses/$(courseId)).data.published == true;

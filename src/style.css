@@ -388,3 +388,19 @@ body.watching .particles { display: none; }
   .ig-acts { grid-auto-flow: row; width: 100%; }
 }
 .card.soon .thumb-fallback { padding-top: 40px; }
+
+/* Course page: PDF button collapses to an icon next to the play buttons */
+.btn.icon-only { width: 40px; padding: 0; }
+.btn.icon-only span { display: none; }
+
+/* Admin: fixed course header */
+.course-head { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+.course-head .cover { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-card); object-fit: cover; display: block; border: 1px solid var(--line); }
+.course-head-text { display: grid; gap: 8px; }
+.course-head-text h2 { font-size: 20px; margin: 0; }
+.course-head-text p .i { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+.course-head-text label { margin-top: 8px; }
+.status.soon { color: var(--accent-ink); }
+.status.soon::before { background: var(--accent); }
+.link { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) { .course-head { grid-template-columns: 1fr; } }
