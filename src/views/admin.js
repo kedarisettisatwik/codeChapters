@@ -5,6 +5,7 @@ import {
   newCourseId, newSeasonId, newEpisodeId,
 } from "../db.js";
 import { esc, byOrder, reelShortcode, safeUrl, thumb, toast } from "../utils.js";
+import { logo, icon } from "../icons.js";
 
 export default async function admin(app, stale) {
   const user = await currentUser();
@@ -13,17 +14,16 @@ export default async function admin(app, stale) {
 
   document.title = "Admin dashboard · codeChapters";
   app.innerHTML = `
-    <header class="topbar">
-      <a class="brand" href="${link.home()}">code<span>Chapters</span></a><span class="badge">Admin</span>
+    <header class="topbar"><div class="topbar-in">
+      ${logo(link.home())}<span class="badge">Admin</span>
       <div class="spacer"></div>
-      <span class="muted hide-sm">${esc(user.email)}</span>
-      <a class="link" href="${link.home()}">View site</a>
-      <button class="btn small ghost" id="signOut">Sign out</button>
-    </header>
+      <span class="muted small hide-sm">${esc(user.email)}</span>
+      <a class="icon-link" href="${link.home()}" title="View site" aria-label="View site">${icon("eye")}</a>
+      <button class="icon-link" id="signOut" title="Sign out" aria-label="Sign out">${icon("logout")}</button>
+    </div></header>
     <div class="admin-layout">
       <aside class="panel">
-        <h2>Courses</h2>
-        <button class="btn primary small block" id="newCourse">＋ New course</button>
+        <div class="panel-head"><h2>Courses</h2><button class="btn primary small" id="newCourse">${icon("plus", 16)}New</button></div>
         <div class="course-list" id="courseList"><p class="muted">Loading…</p></div>
       </aside>
       <section class="panel" id="editor"><p class="muted">Loading…</p></section>
@@ -70,13 +70,13 @@ export default async function admin(app, stale) {
       <button data-id="${esc(c.id)}" class="${editing?.id === c.id ? "active" : ""}">
         ${thumb(c.thumbnailUrl, c.title)}
         <span class="grow"><strong>${esc(c.title || "Untitled")}</strong><br>
-          <span class="badge ${c._new ? "" : c.published ? "live" : ""}">${c._new ? "Not saved" : c.published ? "Published" : "Draft"}</span></span>
-      </button>`).join("") || `<p class="muted">No courses yet. Create your first one.</p>`;
+          <span class="status ${c._new ? "" : c.published ? "live" : ""}">${c._new ? "Not saved" : c.published ? "Published" : "Draft"}</span></span>
+      </button>`).join("") || `<p class="muted small">No courses yet. Create your first one</p>`;
   }
 
   function renderEditor() {
     const c = editing;
-    if (!c) { $("editor").innerHTML = `<p class="empty">Pick a course on the left, or create a new one.</p>`; return; }
+    if (!c) { $("editor").innerHTML = `<div class="empty">${icon("layers", 28)}<p>Pick a course, or create a new one</p></div>`; return; }
     const preview = safeUrl(c.thumbnailUrl);
     $("editor").innerHTML = `
       <h2>${original ? "Edit course" : "New course"}</h2>
@@ -92,15 +92,15 @@ export default async function admin(app, stale) {
           <option value="false" ${!c.published ? "selected" : ""}>Draft (hidden)</option></select></div>
       </div>
 
-      <h2 class="mt">Seasons & episodes</h2>
-      <p class="muted small">The number boxes set the order. "Next" on the player continues into the next season.</p>
+      <h2 class="mt">Seasons and episodes</h2>
+      <p class="muted small">Number boxes set the order. Next on the player carries on into the next season</p>
       ${byOrder(c.seasons).map((s) => {
         const si = c.seasons.indexOf(s);
         return `<div class="season-block">
           <div class="season-head">
             <input class="order" data-s="${si}" data-f="order" type="number" min="1" value="${s.order}" title="Season order">
             <input data-s="${si}" data-f="title" value="${esc(s.title)}" placeholder="Season title" maxlength="120">
-            <button class="btn small danger" data-act="delSeason" data-s="${si}">Delete season</button>
+            <button class="icon-link danger" data-act="delSeason" data-s="${si}" title="Delete season" aria-label="Delete season">${icon("trash", 16)}</button>
           </div>
           ${byOrder(s.episodes).map((e) => {
             const ei = s.episodes.indexOf(e);
@@ -109,29 +109,29 @@ export default async function admin(app, stale) {
               <input class="order" data-s="${si}" data-e="${ei}" data-f="order" type="number" min="1" value="${e.order}" title="Episode order">
               <input data-s="${si}" data-e="${ei}" data-f="title" value="${esc(e.title)}" placeholder="Episode title" maxlength="160">
               <input class="${bad ? "bad" : ""}" data-s="${si}" data-e="${ei}" data-f="reelUrl" value="${esc(e.reelUrl)}" placeholder="https://www.instagram.com/reel/…">
-              <button class="btn small danger" data-act="delEp" data-s="${si}" data-e="${ei}" aria-label="Delete episode">✕</button>
+              <button class="icon-link danger" data-act="delEp" data-s="${si}" data-e="${ei}" title="Delete episode" aria-label="Delete episode">${icon("x", 16)}</button>
             </div>`;
-          }).join("") || `<p class="muted small pad">No episodes yet.</p>`}
-          <div class="pad"><button class="btn small" data-act="addEp" data-s="${si}">＋ Add episode</button></div>
+          }).join("") || `<p class="muted small pad">No episodes yet</p>`}
+          <div class="pad"><button class="btn small" data-act="addEp" data-s="${si}">${icon("film", 16)}Add episode</button></div>
         </div>`;
       }).join("")}
 
       <div class="toolbar">
-        <button class="btn" data-act="addSeason">＋ Add season</button>
+        <button class="btn" data-act="addSeason">${icon("plus")}Add season</button>
         <div class="grow"></div>
-        ${original ? `<button class="btn danger" data-act="delCourse">Delete course</button>
-          <a class="btn ghost" href="${link.course(c.id)}" target="_blank" rel="noopener">Preview ↗</a>` : ""}
-        <button class="btn primary" data-act="save" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button>
+        ${original ? `<button class="btn danger" data-act="delCourse">${icon("trash")}Delete</button>
+          <a class="btn" href="${link.course(c.id)}" target="_blank" rel="noopener">${icon("external")}Preview</a>` : ""}
+        <button class="btn primary" data-act="save" ${busy ? "disabled" : ""}>${icon("save")}${busy ? "Saving…" : "Save changes"}</button>
       </div>`;
   }
 
   function validate(c) {
-    if (!c.title.trim()) return "Add a course title.";
+    if (!c.title.trim()) return "Add a course title";
     for (const s of c.seasons) {
-      if (!s.title.trim()) return "Every season needs a title.";
+      if (!s.title.trim()) return "Every season needs a title";
       for (const e of s.episodes) {
-        if (!e.title.trim()) return `An episode in "${s.title}" has no title.`;
-        if (!reelShortcode(e.reelUrl)) return `"${e.title}" needs a valid Instagram reel link.`;
+        if (!e.title.trim()) return `An episode in "${s.title}" has no title`;
+        if (!reelShortcode(e.reelUrl)) return `"${e.title}" needs a valid Instagram reel link`;
       }
     }
     return null;

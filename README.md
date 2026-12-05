@@ -2,7 +2,7 @@
 
 A Netflix-style site for short coding courses. Each course has seasons, each season has episodes, and each episode is an Instagram reel.
 
-- **Users** need no login. They browse courses, pick a season and watch episodes in a full-screen reel player with Back, Previous and Next.
+- **Users** need no login. They browse courses, pick a season and watch episodes in a full-screen reel player with Back, Previous and Next. A **Continue watching** row on the home page and a Resume button on each course remember where they stopped (kept in the browser's localStorage, so it's per device).
 - **Admin** signs in with email and password (no sign up). Only Firebase Auth UID `D95yNzRb88hcLCWMeJg2Gjzgu6P2` can get in and write data.
 
 Built with plain JavaScript, [Vite](https://vite.dev) and Firebase (Firestore + Auth).
@@ -31,7 +31,17 @@ npm run dev               # http://localhost:5173
    npm run build
    firebase deploy --only hosting
    ```
-   The site is fully static (`dist/`), so any static host works, including GitHub Pages.
+   The site is fully static (`dist/`), so any static host works.
+
+### GitHub Pages
+
+`.github/workflows/deploy.yml` builds and publishes on every push to `main`. One-time setup in the repo settings:
+
+1. **Settings > Pages > Build and deployment > Source:** choose **GitHub Actions**.
+2. **Settings > Secrets and variables > Actions > Variables:** add each `VITE_*` value from your `.env` (same names).
+3. Re-run the workflow (Actions tab > Deploy to GitHub Pages > Run workflow).
+
+Site: https://kedarisettisatwik.github.io/codeChapters/
 
 ### Local emulators (optional)
 
@@ -68,6 +78,8 @@ Everything is sorted by `order`. "Next" goes through a season's episodes, then o
 
 ```
 src/firebase.js    Firebase init from .env
+src/icons.js       inline Lucide icons and the logo mark
+src/progress.js    Continue watching (localStorage)
 src/auth.js        admin sign-in + UID check (loaded on admin pages only)
 src/db.js          all Firestore reads and writes
 src/router.js      hash router

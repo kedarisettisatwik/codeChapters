@@ -16,21 +16,24 @@ export function reelEmbedUrl(url) {
 /** Only allow http(s) image URLs into src attributes. */
 export const safeUrl = (u) => (/^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "");
 
+// Brackets around the title, in the logo's style, when a course has no image.
+const fallback = (alt, cls = "") =>
+  `<div class="thumb-fallback ${cls}"><span>${esc(alt || "No image")}</span></div>`;
+
 export function thumb(url, alt, cls = "") {
   const src = safeUrl(url);
   return src
     ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" data-fallback="${esc(alt)}">`
-    : `<div class="thumb-fallback ${cls}">${esc(alt || "No image")}</div>`;
+    : fallback(alt, cls);
 }
 
 // Replace broken thumbnails with a styled fallback (event delegation, capture phase).
 document.addEventListener("error", (e) => {
   const img = e.target;
   if (img.tagName === "IMG" && img.dataset.fallback !== undefined) {
-    const d = document.createElement("div");
-    d.className = "thumb-fallback " + img.className;
-    d.textContent = img.dataset.fallback || "No image";
-    img.replaceWith(d);
+    const t = document.createElement("template");
+    t.innerHTML = fallback(img.dataset.fallback, img.className);
+    img.replaceWith(t.content);
   }
 }, true);
 

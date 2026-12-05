@@ -2,6 +2,19 @@ import "./style.css";
 import { route } from "./router.js";
 import { configMissing } from "./firebase.js";
 import { esc } from "./utils.js";
+import { mark, icon } from "./icons.js";
+
+const loader = `<div class="loading" aria-label="Loading"><span class="loader">${mark(40)}</span></div>`;
+const failBox = (msg) => `<div class="loading"><span class="fail">${icon("alert", 24)}</span>${msg}</div>`;
+
+// Splash stays at least long enough for its logo animation to read, then fades.
+const bootAt = performance.now();
+function hideSplash() {
+  const s = document.getElementById("splash");
+  if (!s || s.dataset.leaving) return;
+  s.dataset.leaving = "1";
+  setTimeout(() => { s.classList.add("out"); setTimeout(() => s.remove(), 500); }, Math.max(0, 1300 - (performance.now() - bootAt)));
+}
 
 const VIEWS = {
   "/": () => import("./views/home.js"),
@@ -24,11 +37,12 @@ async function render() {
   document.body.className = "";
 
   if (configMissing.length) {
-    app.innerHTML = `<div class="loading">Firebase config missing: ${esc(configMissing.join(", "))}.<br>Copy <code>.env.example</code> to <code>.env</code> and fill it in.</div>`;
+    app.innerHTML = failBox(`<p>Firebase config missing: ${esc(configMissing.join(", "))}<br>Copy <code>.env.example</code> to <code>.env</code> and fill it in</p>`);
+    hideSplash();
     return;
   }
 
-  app.innerHTML = `<div class="loading">Loading…</div>`;
+  app.innerHTML = loader;
   const stale = () => id !== renderId;
   try {
     const mod = await (VIEWS[path] || VIEWS["/"])();
@@ -39,8 +53,9 @@ async function render() {
   } catch (e) {
     console.error(e);
     if (stale()) return;
-    app.innerHTML = `<div class="loading">Something went wrong loading this page.<br><small>${esc(e.message || e)}</small><br><a class="btn" href="#/">Home</a></div>`;
+    app.innerHTML = failBox(`<p>Something went wrong loading this page<br><small>${esc(e.message || e)}</small></p><a class="btn" href="#/">${icon("back")}Home</a>`);
   }
+  if (!stale()) hideSplash();
   window.scrollTo(0, 0);
 }
 
