@@ -6,6 +6,7 @@
  */
 const PIECES = ["{ }", "</>", "=>", ";", "( )", "#", "♥", "&&", "[ ]"];
 const LIFE = 9000; // ms a piece stays before fading
+const MAX = 20;    // most pieces on the card at once; the oldest go first
 
 export function startIgFx(card) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -38,7 +39,7 @@ export function startIgFx(card) {
       const a = Math.random() * Math.PI * 2, s = 5 + Math.random() * 7, t = PIECES[(Math.random() * PIECES.length) | 0];
       bodies.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6, r: 14 + Math.random() * 5, t, heart: t === "♥", born: now });
     }
-    bodies.splice(0, Math.max(0, bodies.length - 80));
+    bodies.splice(0, Math.max(0, bodies.length - MAX));
     photo.animate([{ transform: "scale(1)" }, { transform: "scale(.92)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
   });
 
