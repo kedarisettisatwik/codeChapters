@@ -9,3 +9,4 @@ firestore-debug.log
 .DS_Store
 Thumbs.db
 /resources/
+rename-to-.env.txt
