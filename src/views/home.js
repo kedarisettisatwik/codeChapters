@@ -4,7 +4,6 @@ import { esc, thumb, plural } from "../utils.js";
 import { icon, mark } from "../icons.js";
 import { installButton } from "../pwa.js";
 import meUrl from "../assets/me.webp";
-import { boy, runBoy } from "./boy.js";
 import { continueList, getProgress, forget } from "../progress.js";
 import { topbar, adminLink, codeWindow } from "./common.js";
 
@@ -24,7 +23,10 @@ const landingHero = () => `
         <a class="btn" href="#how" data-scroll>${icon("help")}How it works</a>
       </div>
     </div>
-    ${boy()}
+    <div class="code-win term" aria-label="Animated build log: the first course is being prepared">
+      <div class="code-bar"><i></i><i></i><i></i><span>terminal — codeChapters</span></div>
+      <div class="term-log" id="termLog"></div>
+    </div>
   </section>`;
 
 function soonRow(soon) {
@@ -81,6 +83,64 @@ const instagram = () => `
 const footer = () => `<footer class="foot"><span>codeChapters · short coding courses</span><a href="${IG}" target="_blank" rel="noopener">@codechapters on Instagram</a></footer>`;
 
 /* ---------- Behaviour ---------- */
+
+const TIPS = [
+  "one reel a day adds up fast",
+  "stuck? rewatch the reel, it's only a minute",
+  "commit early, commit often",
+  "small steps still count as progress",
+  "read the error message, then read it again",
+];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function greeting() {
+  const h = new Date().getHours();
+  const hello = h < 5 ? "Still up? Hello, night owl" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 22 ? "Good evening" : "Good night, night owl";
+  let back = false;
+  try { back = !!localStorage.getItem("cc.seen"); localStorage.setItem("cc.seen", "1"); } catch { /* private mode */ }
+  return `${hello}, ${back ? "nice to see you back" : "welcome to codeChapters"}`;
+}
+
+/** A friendly terminal that greets the visitor, then starts over. Stops once it leaves the page. */
+async function runTerminal(log) {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const live = () => log.isConnected;
+  const hello = greeting();
+  let tip = Math.floor(Math.random() * TIPS.length);
+  const add = (html, cls = "term-row") => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; log.append(d); return d; };
+
+  async function type(cmd) {
+    const row = add("");
+    for (let i = reduce ? cmd.length : 0; i <= cmd.length; i++) {
+      row.innerHTML = `<span><span class="tk-c">$ </span><span class="tk-f">${esc(cmd.slice(0, i))}</span><span class="caret"></span></span>`;
+      if (!reduce) await sleep(45);
+    }
+    row.innerHTML = `<span><span class="tk-c">$ </span><span class="tk-f">${esc(cmd)}</span></span>`;
+    await sleep(reduce ? 0 : 300);
+  }
+  const say = async (text, cls = "") => { add(`<span class="${cls}">${esc(text)}</span>`, "term-out"); await sleep(reduce ? 0 : 900); };
+
+  while (live()) {
+    log.innerHTML = `<div class="tk-c">// hello from codeChapters</div>`;
+    await type("greet");
+    await say(hello, "tk-s");
+    if (!live()) return;
+    await type("brew coffee");
+    const row = add(`<span><span class="meter"><span></span></span><span class="tk-a">0%</span></span>`, "term-out");
+    const bar = row.querySelector(".meter span"), pc = row.querySelector(".tk-a");
+    for (let p = reduce ? 100 : 0; p <= 100; p += 5) { bar.style.width = p + "%"; pc.textContent = p + "%"; if (!reduce) await sleep(70); }
+    row.insertAdjacentHTML("beforeend", `<span class="tk-ok">ready</span>`);
+    await sleep(reduce ? 0 : 500);
+    if (!live()) return;
+    await type("status");
+    await say("first chapters are being recorded");
+    await type("tip");
+    await say(TIPS[tip++ % TIPS.length]);
+    add(`<span class="tk-s">see you in episode 1</span><span class="caret"></span>`, "term-end");
+    if (reduce) return;
+    await sleep(6000);
+  }
+}
 
 function bindShared(app) {
   app.querySelector("#copyLink")?.addEventListener("click", async (e) => {
@@ -148,7 +208,7 @@ export default async function home(app, stale) {
   if (!courses.length) {
     app.innerHTML = top + landingHero() + `<main class="wrap">${soonRow(soon)}${howItWorks()}${instagram()}</main>` + footer();
     bindShared(app);
-    runBoy(app);
+    runTerminal(app.querySelector("#termLog"));
     return;
   }
 

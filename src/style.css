@@ -316,33 +316,13 @@ body.watching .particles { display: none; }
 .pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 14px; background: var(--s2); border: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
 .pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: live 2s ease-out infinite; }
 @keyframes live { 0% { box-shadow: 0 0 0 0 rgba(255, 106, 69, .5); } 70%, 100% { box-shadow: 0 0 0 6px rgba(255, 106, 69, 0); } }
-
-/* Landing character (views/boy.js) */
-.boy { position: relative; display: grid; place-items: center; min-height: 420px; }
-.boy svg { width: 100%; max-width: 520px; height: auto; overflow: visible; }
-.boy * { transform-box: fill-box; }
-.boy .head { transform-origin: 50% 90%; animation: bob 2.8s ease-in-out infinite; }
-.boy .body { animation: breathe 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
-.boy .eyes circle { transform-origin: center; animation: blink 4.2s infinite; }
-.boy .glow { opacity: .05; animation: screen 3.2s ease-in-out infinite; }
-.boy .glint { animation: glint 5s ease-in-out infinite; }
-.boy .steam { fill: none; stroke: var(--text-3); stroke-width: 3; stroke-linecap: round; animation: steam 2.4s ease-in-out infinite; }
-.boy .steam.s2 { animation-delay: 1.2s; }
-.boy .chip { opacity: 0; animation: chip 6s var(--ease) infinite; animation-delay: calc(var(--i) * 1s); }
-.chip-t { font: 500 13px var(--mono); fill: var(--text-2); }
-@keyframes bob { 50% { transform: translateY(3px) rotate(-1.5deg); } }
-@keyframes breathe { 50% { transform: scaleY(1.012); } }
-@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-@keyframes screen { 50% { opacity: .1; } }
-@keyframes glint { 0%, 80%, 100% { opacity: 0; } 88% { opacity: .9; } }
-@keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: .8; } 100% { opacity: 0; transform: translateY(-14px); } }
-@keyframes chip { 0% { opacity: 0; transform: translate(0, 0) scale(.8); } 15% { opacity: 1; transform: translate(calc(var(--x) * .3), -30px) scale(1); }
-  80% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), -190px) scale(1); } }
-.bubble { position: absolute; top: 10%; left: 62%; white-space: nowrap; z-index: 1; padding: 10px 16px; border-radius: 14px 14px 14px 4px; background: var(--s2);
-  border: 1px solid var(--line-2); font: 500 13px var(--mono); color: var(--text); box-shadow: 0 12px 24px -12px rgba(0, 0, 0, .5); }
-.bubble span { display: inline-block; transition: opacity .25s var(--ease), transform .25s var(--ease); }
-.bubble span.out { opacity: 0; transform: translateY(4px); }
-@media (max-width: 600px) { .boy { min-height: 0; } .bubble { top: 2%; left: auto; right: 0; font-size: 12px; } }
+.term-log { font: 13.5px/1.9 var(--mono); padding: 20px 20px 24px; min-height: 300px; white-space: pre-wrap; }
+.term-row { display: flex; justify-content: space-between; gap: 12px; }
+.term-end { margin-top: 12px; }
+.term-out { display: flex; justify-content: space-between; gap: 12px; padding-left: 2ch; color: var(--text-2); }
+.tk-ok { color: var(--ok); } .tk-a { color: var(--accent); }
+.meter { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--s3); vertical-align: middle; overflow: hidden; margin-right: 10px; }
+.meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s linear; }
 
 .card.soon .thumb::after { content: ""; position: absolute; inset: 0; background: rgba(14, 14, 16, .3); }
 .tag { position: absolute; left: 8px; top: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px;
@@ -403,6 +383,8 @@ body.watching .particles { display: none; }
 @media (max-width: 600px) {
   .install span { display: none; }
   .install { width: 36px; padding: 0; }
+  .term-log { font-size: 12px; min-height: 270px; padding: 16px; }
+  .meter { width: 64px; }
   .ava { --size: 112px; }
   .ig-acts { grid-auto-flow: row; width: 100%; }
 }
