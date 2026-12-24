@@ -1,5 +1,5 @@
 /*
- * The 13 fixed courses. Title, description and cover live here; Firestore holds each course's
+ * The 14 fixed courses. Title, description and cover live here; Firestore holds each course's
  * status (Coming soon / Published), its PDF link (set in the admin dashboard) and its seasons and episodes.
  */
 export const CATALOG = [
@@ -16,6 +16,7 @@ export const CATALOG = [
   { id: "operating-systems", title: "Operating Systems", description: "Processes, threads, scheduling, memory and file systems" },
   { id: "react", title: "React JS", description: "Components, props, state, hooks and building interfaces with React" },
   { id: "system-design", title: "System Design", description: "Scaling, load balancing, caching, databases and the trade-offs between them" },
+  { id: "dsa", title: "DSA", description: "Arrays, linked lists, trees, graphs, sorting, searching and the patterns behind coding problems" },
 ].map((c, i) => ({ ...c, order: i + 1, cover: `covers/${c.id}.webp` }));
 
 const byId = new Map(CATALOG.map((c) => [c.id, c]));

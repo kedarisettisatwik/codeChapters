@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CATALOG, pdfLink, withCatalog } from "../src/catalog.js";
 
-test("13 courses with unique ids and covers", () => {
-  assert.equal(CATALOG.length, 13);
-  assert.equal(new Set(CATALOG.map((c) => c.id)).size, 13);
+test("14 courses with unique ids and covers", () => {
+  assert.equal(CATALOG.length, 14);
+  assert.equal(new Set(CATALOG.map((c) => c.id)).size, 14);
 });
 
 test("Drive share links become direct downloads", () => {

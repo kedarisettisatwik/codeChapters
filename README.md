@@ -3,7 +3,7 @@
 A Netflix-style site for short coding courses. Each course has seasons, each season has episodes, and each episode is a short video: a YouTube Short, a direct .mp4 link or an Instagram reel.
 
 - **Users** need no login. They browse courses, pick a season and watch episodes in a full-screen reel player with Back, Previous and Next. A **Continue watching** row on the home page and a Resume button on each course remember where they stopped (kept in the browser's localStorage, so it's per device).
-- **Admin** signs in with email and password (no sign up). The 13 courses are fixed in `src/catalog.js` (title, description, cover). The admin sets each course's PDF link, adds and edits seasons and episodes, and switches each course between Coming soon (course page and PDF visible, episodes locked) and Published. The first admin visit creates any missing course in Firestore. Only Firebase Auth UID `D95yNzRb88hcLCWMeJg2Gjzgu6P2` can get in and write data.
+- **Admin** signs in with email and password (no sign up). The 14 courses are fixed in `src/catalog.js` (title, description, cover). The admin sets each course's PDF link, adds and edits seasons and episodes, and switches each course between Coming soon (course page and PDF visible, episodes locked) and Published. The first admin visit creates any missing course in Firestore. Only Firebase Auth UID `D95yNzRb88hcLCWMeJg2Gjzgu6P2` can get in and write data.
 
 ### Course PDFs
 

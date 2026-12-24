@@ -48,7 +48,7 @@ export default async function admin(app, stale) {
 
   async function loadList() {
     courses = await listAllCourses();
-    if (await ensureCatalog(courses)) courses = await listAllCourses(); // first visit: create the 13 courses
+    if (await ensureCatalog(courses)) courses = await listAllCourses(); // first visit: create the 14 courses
     renderList();
   }
 

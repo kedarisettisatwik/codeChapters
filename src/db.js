@@ -2,7 +2,7 @@
  * Firestore data layer.
  *
  *   courses/{courseId}                                   { title, description, thumbnailUrl, order, published, comingSoon, createdAt, updatedAt }
- *   plus pdfUrl (Drive or https link). courseId is one of the 13 ids in catalog.js; title and cover come from there
+ *   plus pdfUrl (Drive or https link). courseId is one of the 14 ids in catalog.js; title and cover come from there
  *   courses/{courseId}/seasons/{seasonId}                { title, order }
  *   courses/{courseId}/seasons/{seasonId}/episodes/{id}  { title, reelUrl, order }
  */
@@ -49,7 +49,7 @@ export async function listAllCourses() {
   return fromCatalog(snap.docs.map((d) => ({ id: d.id, ...d.data() }))).sort(byOrder);
 }
 
-/** Admin only: create any of the 13 catalog courses that aren't in Firestore yet, as Coming soon. */
+/** Admin only: create any of the 14 catalog courses that aren't in Firestore yet, as Coming soon. */
 export async function ensureCatalog(existing) {
   const have = new Set(existing.map((c) => c.id));
   const missing = CATALOG.filter((c) => !have.has(c.id));
