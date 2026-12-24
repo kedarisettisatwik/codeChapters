@@ -7,7 +7,8 @@ import meUrl from "../assets/me.webp";
 import { startIgFx } from "./igfx.js";
 import { continueList, getProgress, forget } from "../progress.js";
 import { topbar, adminLink } from "./common.js";
-import { SCENES, heroBanner, startHero } from "./hero.js";
+import { heroBanner, startHero } from "./hero.js";
+import { SCENES } from "./scenes.js";
 
 const IG = "https://www.instagram.com/codechapters/";
 const SITE = "https://kedarisettisatwik.github.io/codeChapters/";
@@ -201,8 +202,7 @@ function startOf(id, tree) {
   return { list, prog, resume, start: resume || list[0] };
 }
 
-/** One banner scene per course that has an animation and is published or coming soon. The featured course goes first.
- * shortcut: courses without a scene never show in the banner, add one to SCENES when they are published. */
+/** One banner scene per published or coming-soon course: featured first, then the other published ones, then the rest. */
 async function bannerItems(courses, soon) {
   const live = new Set(courses.map((c) => c.id)), all = new Map([...soon, ...courses].map((c) => [c.id, c]));
   const items = await Promise.all(SCENES.filter((s) => all.has(s.id)).map(async (s) => {
@@ -217,7 +217,8 @@ async function bannerItems(courses, soon) {
       main: { label: resume ? `Resume ${prog.label}` : "Play", icon: "play", href: start ? link.watch(s.id, start.season.id, start.episode.id) : link.course(s.id) },
       more: { label: "Episodes", href: link.course(s.id) } };
   }));
-  return items.sort((a, b) => (b.id === courses[0].id) - (a.id === courses[0].id));
+  const rank = (s) => (s.id === courses[0].id ? 0 : live.has(s.id) ? 1 : 2);
+  return items.sort((a, b) => rank(a) - rank(b));
 }
 
 export default async function home(app, stale) {

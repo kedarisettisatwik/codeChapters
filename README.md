@@ -90,7 +90,8 @@ src/auth.js        admin sign-in + UID check (loaded on admin pages only)
 src/db.js          all Firestore reads and writes
 src/router.js      hash router
 src/views/*.js     one file per page
-src/views/hero.js  animated home banner, one scene per course
+src/views/hero.js  animated home banner (player)
+src/views/scenes.js  its scenes, one per course
 src/style.css      styles
 firestore.rules    security rules (admin UID hard-coded here)
 ```
