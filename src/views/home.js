@@ -6,7 +6,8 @@ import { installButton } from "../pwa.js";
 import meUrl from "../assets/me.webp";
 import { startIgFx } from "./igfx.js";
 import { continueList, getProgress, forget } from "../progress.js";
-import { topbar, adminLink, codeWindow } from "./common.js";
+import { topbar, adminLink } from "./common.js";
+import { SCENES, heroBanner, startHero } from "./hero.js";
 
 const IG = "https://www.instagram.com/codechapters/";
 const SITE = "https://kedarisettisatwik.github.io/codeChapters/";
@@ -193,6 +194,32 @@ function continueRow(courses) {
     </section>`;
 }
 
+/** Where Play goes: the episode they stopped at, else the first one. */
+function startOf(id, tree) {
+  const list = tree ? playlist(tree) : [], prog = getProgress(id);
+  const resume = prog && !prog.done && list.find((p) => p.season.id === prog.seasonId && p.episode.id === prog.episodeId);
+  return { list, prog, resume, start: resume || list[0] };
+}
+
+/** One banner scene per course that has an animation and is published or coming soon. The featured course goes first.
+ * shortcut: courses without a scene never show in the banner, add one to SCENES when they are published. */
+async function bannerItems(courses, soon) {
+  const live = new Set(courses.map((c) => c.id)), all = new Map([...soon, ...courses].map((c) => [c.id, c]));
+  const items = await Promise.all(SCENES.filter((s) => all.has(s.id)).map(async (s) => {
+    const { title, description } = all.get(s.id);
+    const item = { ...s, title, text: description };
+    if (!live.has(s.id)) return { ...item, eyebrow: "Coming soon",
+      main: { label: "Follow", icon: "instagram", href: IG, external: true }, more: { label: "See course", href: link.course(s.id) } };
+    const tree = await getCourseTree(s.id).catch(() => null);
+    const { list, prog, resume, start } = startOf(s.id, tree);
+    return { ...item,
+      eyebrow: (s.id === courses[0].id ? "Featured" : "Watch now") + (list.length ? ` · ${plural(tree.seasons.length, "season")} · ${plural(list.length, "episode")}` : ""),
+      main: { label: resume ? `Resume ${prog.label}` : "Play", icon: "play", href: start ? link.watch(s.id, start.season.id, start.episode.id) : link.course(s.id) },
+      more: { label: "Episodes", href: link.course(s.id) } };
+  }));
+  return items.sort((a, b) => (b.id === courses[0].id) - (a.id === courses[0].id));
+}
+
 export default async function home(app, stale) {
   document.title = "codeChapters";
   const [courses, soon] = await Promise.all([listPublishedCourses(), listComingSoon()]);
@@ -206,27 +233,10 @@ export default async function home(app, stale) {
     return;
   }
 
-  const f = courses[0];
-  const tree = await getCourseTree(f.id).catch(() => null);
+  const items = await bannerItems(courses, soon);
   if (stale()) return;
-  const list = tree ? playlist(tree) : [];
-  const prog = getProgress(f.id);
-  const resume = prog && !prog.done && list.find((p) => p.season.id === prog.seasonId && p.episode.id === prog.episodeId);
-  const start = resume || list[0];
 
-  app.innerHTML = top + `
-    <section class="hero">
-      <div class="hero-text rise">
-        <p class="eyebrow mono">Featured${tree ? ` · ${plural(tree.seasons.length, "season")} · ${plural(list.length, "episode")}` : ""}</p>
-        <h1>${esc(f.title)}</h1>
-        ${f.description ? `<p class="lede">${esc(f.description)}</p>` : ""}
-        <div class="actions">
-          ${start ? `<a class="btn primary" href="${link.watch(f.id, start.season.id, start.episode.id)}">${icon("play")}${resume ? `Resume ${esc(prog.label)}` : "Play"}</a>` : ""}
-          <a class="btn" href="${link.course(f.id)}">${icon("list")}Episodes</a>
-        </div>
-      </div>
-      ${tree && tree.seasons.length ? codeWindow(tree) : ""}
-    </section>
+  app.innerHTML = top + (items.length ? heroBanner() : "") + `
     <main class="wrap">
       <div id="continueSlot">${continueRow(courses)}</div>
       <section class="row rise" style="--d:2">
@@ -253,6 +263,7 @@ export default async function home(app, stale) {
       ${instagram()}
     </main>` + footer();
   bindShared(app);
+  if (items.length) startHero(app.querySelector(".hb"), items);
 
   app.querySelector("#continueSlot").addEventListener("click", (e) => {
     const b = e.target.closest("[data-forget]");
